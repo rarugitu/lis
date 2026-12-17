@@ -15,15 +15,25 @@ test('draws the farm; no debug overlay without ?debug (PRD §4)', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('?debug shows the overlay, and the arrow keys pan the camera up to the map edge', async ({ page }) => {
+test('?debug shows the overlay', async ({ page }) => {
   await boot(page, '?test&debug');
   expect(await lis(page, (l) => l.game.scene.getScene('farm').debugLayer?.list.length)).toBeGreaterThan(100);
-  const start = await lis(page, (l) => ({ ...l.game.scene.getScene('farm').cam.scroll }));
+});
+
+test('the keyboard runs the fox and the camera follows it (PRD §3.2, §4)', async ({ page }) => {
+  await boot(page, '?test&seed=1');
+  const before = await lis(page, (l) => ({ fox: { ...l.app.world.fox }, cam: { ...l.game.scene.getScene('farm').cam.scroll } }));
   await page.keyboard.down('ArrowLeft');
-  await page.waitForTimeout(3500);
+  await page.waitForTimeout(1200);
   await page.keyboard.up('ArrowLeft');
-  const end = await lis(page, (l) => ({ ...l.game.scene.getScene('farm').cam.scroll, camX: l.game.scene.getScene('farm').cameras.main.scrollX }));
-  expect(end.x).toBeLessThan(start.x);
-  expect(end.x).toBe(-768); // the map's left edge (48 rows × 16 px)
-  expect(end.camX).toBe(end.x);
+  await page.waitForTimeout(400);
+  const after = await lis(page, (l) => ({ fox: { ...l.app.world.fox }, cam: { ...l.game.scene.getScene('farm').cam.scroll }, camX: l.game.scene.getScene('farm').cameras.main.scrollX }));
+  // Left on the screen is the ground's (−1, +1) diagonal.
+  expect(after.fox.x).toBeLessThan(before.fox.x - 1);
+  expect(after.fox.y).toBeGreaterThan(before.fox.y + 1);
+  expect(after.fox.facing).toBe('W');
+  expect(after.cam.x).toBeLessThan(before.cam.x - 20);
+  expect(after.camX).toBe(after.cam.x);
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => ['pounce', 'shake'].includes((window as any).__lis.app.world.fox.state), undefined, { timeout: 5000 });
 });

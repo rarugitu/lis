@@ -75,3 +75,46 @@ export function makePlaceholderTextures(scene: Phaser.Scene) {
     });
   }
 }
+
+/** Fill an ellipse pixel row by pixel row (crisp at every scale). */
+function ellipse(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number, color: string) {
+  ctx.fillStyle = color;
+  for (let y = -ry; y < ry; y++) {
+    const t = (y + 0.5) / ry;
+    const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t)));
+    if (hw > 0) ctx.fillRect(Math.round(cx - hw), Math.round(cy + y), hw * 2, 1);
+  }
+}
+
+/** Placeholder colours of the characters (task T04 on); the character art replaces them (T11). */
+export const ACTOR_COLORS = {
+  fox: '#e2742a', foxDark: '#9c4416', foxLight: '#fbf1e0',
+} as const;
+
+/**
+ * Character placeholders (milestone M1): ph-shadow (a ground shadow), ph-fox (the fox's body; its origin is the
+ * point between its feet), ph-nose (the facing mark), ph-tail.
+ */
+export function makeActorTextures(scene: Phaser.Scene) {
+  const tex = scene.textures;
+  if (tex.exists('ph-fox')) return;
+  const make = (key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) => {
+    const t = tex.createCanvas(key, w, h);
+    if (!t) return;
+    draw(t.context);
+    t.refresh();
+  };
+  make('ph-shadow', 16, 6, (ctx) => ellipse(ctx, 8, 3, 8, 3, 'rgba(0,0,0,0.35)'));
+  make('ph-fox', 16, 16, (ctx) => {
+    ellipse(ctx, 8, 10, 7, 5, ACTOR_COLORS.foxDark);
+    ellipse(ctx, 8, 9, 6, 5, ACTOR_COLORS.fox);
+    ellipse(ctx, 8, 11, 3, 2, ACTOR_COLORS.foxLight);
+    // ears
+    ctx.fillStyle = ACTOR_COLORS.fox;
+    ctx.fillRect(4, 2, 2, 3); ctx.fillRect(10, 2, 2, 3);
+    ctx.fillStyle = ACTOR_COLORS.foxDark;
+    ctx.fillRect(4, 1, 2, 1); ctx.fillRect(10, 1, 2, 1);
+  });
+  make('ph-nose', 4, 4, (ctx) => { ellipse(ctx, 2, 2, 2, 2, ACTOR_COLORS.foxLight); ctx.fillStyle = '#2a1a10'; ctx.fillRect(1, 1, 2, 2); });
+  make('ph-tail', 8, 6, (ctx) => { ellipse(ctx, 4, 3, 4, 3, ACTOR_COLORS.fox); ellipse(ctx, 5, 3, 2, 2, ACTOR_COLORS.foxLight); });
+}

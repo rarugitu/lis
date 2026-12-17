@@ -39,7 +39,8 @@ Layout follows Żaba:
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173 (?test exposes window.__lis, ?debug shows tiles, ?touch forces touch controls)
+npm run dev          # http://localhost:5173 (?test exposes window.__lis, ?debug shows tiles, ?touch forces touch controls,
+                     #   ?seed=N fixes the random seed)
 npm run typecheck
 npm test             # unit tests
 npm run build

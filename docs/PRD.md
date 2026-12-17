@@ -290,49 +290,5 @@ Lis uses the same stack and approach as Żaba, so its input layer, on-screen con
 | D16 | Hens out of sight | Hens appear on spawn tiles next to the forest edge, each at least 19 tiles from the farmer's spot: beyond the reference iPad's picture when the camera is at the farm. The map has at least 15 of them. (§3.3, §4) | 2026-12-17 |
 | D17 | Camera at the map's edge | The map is a diamond on the screen; the camera stays inside the diamond's bounding rectangle, and the corners outside the diamond show the forest colour. Keeping the whole picture inside the diamond would hide the map's corners. (§4) | 2026-12-17 |
 | D18 | The hens' run | The coop has a small fenced run where returned hens stay (§3.6). The fox can't enter it; the gate spot and the farmer stand outside its fence. (§3.5, §4) | 2026-12-17 |
-
----
-
-## 9. After v1
-
-- **Distractor animals** (D10). A rooster, chicks and ducks roam the map but don't count as hens, which teaches counting only the asked kind. How a caught distractor is handled is decided then.
-- **Coloured hens** (D10). Tasks name a colour as well as a number ("bring 3 white hens").
-- **Co-op** (D11). A second fox for a second player, for example a parent helping a child. v1 keeps the fox, the sack and the input separate from the rest of the game, so that a second fox can be added later.
-
----
-
-## 10. Open questions
-
-- [ ] **Listening test** (D14). Generate a few Polish and English test lines with VoxCPM2 and Chatterbox Multilingual; the owner picks the engine and the farmer's voice. Do this before the full set of clips is generated.
-
----
-
-## 11. Milestones
-
-Each milestone is a set of tasks in [docs/tasks/](tasks/README.md); each task lands as one pull request.
-
-| Milestone | Goal | Tasks |
-|---|---|---|
-| M0 Foundation | The project builds, deploys and draws the isometric farm | T01–T03 |
-| M1 Playable core loop | The whole game with placeholder shapes: catch, count, deliver, levels, touch | T04–T09 |
-| M2 Art and sound | Generated pixel art, music, effects and voice replace the placeholders | T10–T14 |
-| M3 v1.0 | Menus, parent corner, offline polish, release checks | T15–T16 |
-
----
-
-## Appendix A: Speech engine research (2026-12-17)
-
-What decides the engine: the model's licence must allow shipping the clips (no non-commercial or research-only terms), it must speak Polish and English, and it must run offline.
-
-| Option | Licence | Polish | Verdict |
-|---|---|---|---|
-| [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) | Apache-2.0, free for commercial use | Listed among 30 languages; the model card warns that quality varies by language | **Chosen.** Voices can be designed from a text description, so no reference recording is needed |
-| [Chatterbox Multilingual](https://github.com/resemble-ai/chatterbox) | MIT | Listed | **Fallback.** Retired research since August 2026 (no updates). Every clip carries an inaudible watermark. A reference clip in another language carries its accent into Polish |
-| [KugelAudio-0-open](https://github.com/Kugelaudio/kugelaudio-open) | MIT | Listed among 23 European languages | Third choice: a 7B model with preset voices only |
-| [Piper](https://huggingface.co/rhasspy/piper-voices/discussions/94) Polish voices (gosia, darkman) | Datasets CC0 | Yes | Ruled out: fine-tuned from an English base voice whose licence is unclear |
-| [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice), Reverb-TTS | Weights CC BY-NC | — | Ruled out: non-commercial |
-| Kokoro, Qwen3-TTS | Apache-2.0 | No | Ruled out: no Polish |
-| eSpeak NG | GPL-3.0 | Yes | Ruled out: sounds robotic |
-| Device speech synthesis | — | Varies by device | Ruled out by D2 |
-
-Also consulted: the [awesome-ai-voice](https://github.com/wildminder/awesome-ai-voice) list of open-source voice models.
+| D19 | Diagonal input | Screen-relative movement turns the stick's direction by 45° onto the ground grid: up is up the screen, and the screen's diagonals run along the ground's axes (the rows of tiles and the fences), so a diagonal key slides cleanly along a fence. The angle on the screen differs from the stick's by at most 18°. (§3.2.1) | 2026-12-17 |
+| D20 | Pounce pressed in the air | A pounce pressed during a pounce starts the moment the fox lands, with no head-shake in between, since the child is already trying again; one pressed during the head-shake starts when it ends. (§3.2.2, §3.2.3) | 2026-12-17 |

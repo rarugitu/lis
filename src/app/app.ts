@@ -3,11 +3,10 @@
  * Phaser scenes read from it; nothing here depends on Phaser.
  */
 import { TICK_HZ } from '../sim/tuning.ts';
-import { NO_INPUT, type PlayerInput } from '../sim/types.ts';
+import { NO_INPUT, type PlayerInput, type WorldEvent } from '../sim/types.ts';
 import { InputManager } from '../input/input.ts';
 import { Platform } from './platform.ts';
-import { parseMap, type FarmMap } from '../sim/map.ts';
-import { FARM_LAYOUT } from '../data/farm.ts';
+import { World } from '../sim/world.ts';
 
 /** Longest frame gap the simulation catches up on; after a longer pause it just carries on. */
 const MAX_FRAME_MS = 250;
@@ -15,8 +14,8 @@ const MAX_FRAME_MS = 250;
 export class App {
   readonly platform = new Platform();
   readonly input: InputManager;
-  /** The farm (PRD §4). The world (task T04) will own it. */
-  readonly map: FarmMap = parseMap(FARM_LAYOUT);
+  /** The simulation: the farm, the fox, the hens and the farmer (PRD §3). */
+  readonly world: World;
   readonly version: string;
   readonly dev: boolean;
   hidden = false;
@@ -24,17 +23,17 @@ export class App {
   tick = 0;
   /** The input of the latest simulation tick. */
   lastInput: PlayerInput = { ...NO_INPUT };
-  /**
-   * How many times each button action reached a simulation tick. Until the fox exists (task T04) this is how the
-   * end-to-end tests see input arrive; it stays as a cheap diagnostic.
-   */
+  /** How many times each button action reached a simulation tick: a cheap diagnostic for the end-to-end tests. */
   readonly inputSeen = { pounce: 0, release: 0, sack: 0, back: 0, pause: 0, any: 0 };
+  /** World events since the renderer last took them (several ticks can run in one frame). */
+  private pending: WorldEvent[] = [];
   private acc = 0;
 
-  constructor(opts: { version: string; dev: boolean; getGamepads?: () => (Gamepad | null)[] }) {
+  constructor(opts: { version: string; dev: boolean; seed?: number; getGamepads?: () => (Gamepad | null)[] }) {
     this.version = opts.version;
     this.dev = opts.dev;
     this.input = new InputManager({ getGamepads: opts.getGamepads });
+    this.world = new World({ seed: opts.seed ?? (Date.now() >>> 0) });
   }
 
   /** Called every rendered frame with the elapsed time in ms. Runs fixed 60 Hz steps; returns how many. */
@@ -52,11 +51,21 @@ export class App {
     return steps;
   }
 
-  /** One simulation tick. The world (task T04) will take the input here. */
+  /** One simulation tick. */
   private step(input: PlayerInput) {
     this.tick++;
     this.lastInput = input;
     for (const k of ['pounce', 'release', 'sack', 'back', 'pause', 'any'] as const) if (input[k]) this.inputSeen[k]++;
+    this.world.tick(input);
+    for (const e of this.world.events) this.pending.push(e);
+    if (this.pending.length > 1000) this.pending.splice(0, this.pending.length - 1000); // nobody is reading
+  }
+
+  /** The world events of the ticks run since the last call, oldest first (for the renderer, sound and voice). */
+  takeEvents(): WorldEvent[] {
+    const e = this.pending;
+    this.pending = [];
+    return e;
   }
 
   setHidden(hidden: boolean) {

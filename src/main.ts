@@ -9,7 +9,8 @@ import { startPadTest } from './app/padtest.ts';
 declare const __APP_VERSION__: string;
 
 const params = new URLSearchParams(location.search);
-const app = new App({ version: __APP_VERSION__, dev: import.meta.env.DEV });
+const seed = params.has('seed') ? Number(params.get('seed')) >>> 0 : undefined;
+const app = new App({ version: __APP_VERSION__, dev: import.meta.env.DEV, seed });
 
 const game = new Phaser.Game({
   type: Phaser.WEBGL,
