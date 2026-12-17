@@ -1,11 +1,13 @@
 # Lis: Product Requirements Document
 
-**Version:** 0.3, draft · **Date:** 2026-12-17
+**Version:** 0.4, draft · **Date:** 2026-12-17
 **Status:** Draft. The game mechanics are worked out; the decisions so far are in §8.
 
 > *Lis* is Polish for "fox".
 
-**Contents:** 1 Overview · 2 Core loop · 3 Game mechanics · 4 World and camera · 5 Controls · 6 Educational design · 7 Technical requirements · 8 Decisions · 9 After v1 · 10 Open questions · Appendix A Speech engine research
+**Contents:** 1 Overview · 2 Core loop · 3 Game mechanics · 4 World and camera · 5 Controls · 6 Educational design · 7 Technical requirements · 8 Decisions · 9 After v1 · 10 Open questions · 11 Milestones · Appendix A Speech engine research
+
+**Changes in v0.4 (2026-12-17):** added milestones M0–M3 (§11) and the implementation tasks in [docs/tasks/](tasks/README.md).
 
 **Changes in v0.3 (2026-12-17):** speech engine decided: VoxCPM2, with Chatterbox Multilingual as the fallback (D14, Appendix A).
 
@@ -298,6 +300,19 @@ Lis uses the same stack and approach as Żaba, so its input layer, on-screen con
 ## 10. Open questions
 
 - [ ] **Listening test** (D14). Generate a few Polish and English test lines with VoxCPM2 and Chatterbox Multilingual; the owner picks the engine and the farmer's voice. Do this before the full set of clips is generated.
+
+---
+
+## 11. Milestones
+
+Each milestone is a set of tasks in [docs/tasks/](tasks/README.md); each task lands as one pull request.
+
+| Milestone | Goal | Tasks |
+|---|---|---|
+| M0 Foundation | The project builds, deploys and draws the isometric farm | T01–T03 |
+| M1 Playable core loop | The whole game with placeholder shapes: catch, count, deliver, levels, touch | T04–T09 |
+| M2 Art and sound | Generated pixel art, music, effects and voice replace the placeholders | T10–T14 |
+| M3 v1.0 | Menus, parent corner, offline polish, release checks | T15–T16 |
 
 ---
 
