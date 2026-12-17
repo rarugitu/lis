@@ -475,6 +475,7 @@ def promote(args) -> None:
 # ---------------------------------------------------------------------------------------------- CLI
 
 def main() -> None:
+    sys.stdout.reconfigure(line_buffering=True)  # keep our lines in order with the engine worker's output
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 

@@ -28,7 +28,7 @@ cd tools/voicegen
 ```
 
 That's all. The first run of each engine creates its own Python environment (Python 3.12, PyTorch) and downloads
-its model from Hugging Face into `~/.cache/huggingface`: VoxCPM2 about 5 GB, Chatterbox about 3 GB. On Apple
+its model from Hugging Face into `~/.cache/huggingface` (several GB each; VoxCPM2 has 2B parameters). On Apple
 Silicon both run on the GPU (MPS) automatically; add `--device cpu` if MPS gives you trouble.
 
 ## 1. Listening test (PRD §10)

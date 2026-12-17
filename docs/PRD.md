@@ -308,7 +308,7 @@ Lis uses the same stack and approach as Żaba, so its input layer, on-screen con
 
 ## 10. Open questions
 
-- [ ] **Listening test** (D14). Generate a few Polish and English test lines with VoxCPM2 and Chatterbox Multilingual; the owner picks the engine and the farmer's voice. Do this before the full set of clips is generated.
+- [ ] **Listening test** (D14). Generate a few Polish and English test lines with VoxCPM2 and Chatterbox Multilingual; the owner picks the engine and the farmer's voice. Do this before the full set of clips is generated. The tool is ready (`tools/voicegen/`, D40–D44): `uv run voicegen.py sample` makes the sample (five Polish numbers, two Polish phrases, one English phrase, 3 takes each from both engines) and `sample/preview.html` plays it.
 
 ---
 
@@ -339,5 +339,7 @@ What decides the engine: the model's licence must allow shipping the clips (no n
 | Kokoro, Qwen3-TTS | Apache-2.0 | No | Ruled out: no Polish |
 | eSpeak NG | GPL-3.0 | Yes | Ruled out: sounds robotic |
 | Device speech synthesis | — | Varies by device | Ruled out by D2 |
+
+Notes from building the generator (T14): VoxCPM2 2.0.3 needs Python 3.10–3.12 and runs on Apple Silicon through MPS in float32; its voice design picks a new voice on every take, hence D42. Chatterbox Multilingual 0.1.7 pins its own PyTorch and transformers versions, hence one uv environment per engine (D40), and it has no voice design, only its default voice or a reference clip.
 
 Also consulted: the [awesome-ai-voice](https://github.com/wildminder/awesome-ai-voice) list of open-source voice models.
