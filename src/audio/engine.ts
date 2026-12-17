@@ -119,6 +119,8 @@ export class AudioEngine {
   genMs = 0;
   /** Effects actually started, by id (a cheap diagnostic for the end-to-end tests). */
   readonly started = new Map<string, number>();
+  /** Voice lines actually started, by line id, in order of first use (the same kind of diagnostic, T14). */
+  readonly spoken = new Map<string, number>();
 
   init(onProgress?: (p: number) => void): Promise<void> {
     this.#initPromise ??= this.#init(onProgress);
@@ -361,6 +363,17 @@ export class AudioEngine {
     return this.#clips.has(id);
   }
 
+  /** Forget every loaded clip (the language changed; T14's VoiceBank loads the new one). Stops the line playing. */
+  clearVoices(): void {
+    this.stopVoice();
+    this.#clips.clear();
+  }
+
+  /** A voice line is playing right now (the voice director waits for it before the next phrase). */
+  get speaking(): boolean {
+    return this.#speech !== null;
+  }
+
   /**
    * Play a loaded voice clip through the voice bus (its own volume), the master mute and the limiter. One farmer,
    * one mouth: a new line stops the one still playing. The music dips a little while he speaks. Returns whether it
@@ -384,6 +397,7 @@ export class AudioEngine {
       if (this.#speech === speech) this.#speech = null;
     };
     this.#speech = speech;
+    this.spoken.set(id, (this.spoken.get(id) ?? 0) + 1);
     this.#duckMusic(VOICE_DUCK, buf.duration);
     return true;
   }

@@ -13,6 +13,9 @@ import { pickTap, TapMove, type TapGoal } from '../sim/tapmove.ts';
 import type { Vec } from '../sim/geom.ts';
 import { AudioEngine } from '../audio/engine.ts';
 import { SoundDirector } from '../audio/director.ts';
+import { VoiceDirector } from '../audio/voice.ts';
+import { VoiceBank } from '../audio/voicebank.ts';
+import { resolveLang } from './lang.ts';
 
 /** Longest frame gap the simulation catches up on; after a longer pause it just carries on. */
 const MAX_FRAME_MS = 250;
@@ -28,6 +31,10 @@ export class App {
   readonly audio = new AudioEngine();
   /** Which sound plays when, from the world's events and state (T13). */
   private readonly sound = new SoundDirector(this.audio);
+  /** The farmer's voice clips of the current language (T14); `main.ts` loads them after the sounds are made. */
+  readonly voice = new VoiceBank(this.audio, { base: import.meta.env.BASE_URL });
+  /** What the farmer says when, from the world's events (T14). */
+  private readonly speech = new VoiceDirector(this.audio, () => this.voice.loading);
   readonly version: string;
   readonly dev: boolean;
   hidden = false;
@@ -60,6 +67,15 @@ export class App {
     Object.assign(this.settings, v);
     store.saveSettings(this.settings);
     this.audio.setSettings(this.settings);
+  }
+
+  /**
+   * Load the farmer's clips for the language in the settings (`lang`: 'auto' | 'pl' | 'en', T15; auto or unset
+   * follows the browser, D45). Call it at start and whenever the language setting changes; it does nothing when
+   * the language stays the same. Never throws; without clips the farmer is just silent.
+   */
+  updateVoiceLanguage(): Promise<number> {
+    return this.voice.setLanguage(resolveLang((this.settings as { lang?: unknown }).lang));
   }
 
   /** Change the counting level (§6) and save it. */
@@ -112,6 +128,7 @@ export class App {
     for (const k of ['pounce', 'release', 'sack', 'back', 'pause', 'any'] as const) if (input[k]) this.inputSeen[k]++;
     this.world.tick(input);
     this.sound.step(this.world);
+    this.speech.step(this.world);
     for (const e of this.world.events) {
       this.pending.push(e);
       if (e.type === 'catch') this.input.rumble('catch'); // soft rumble on a catch (§5)

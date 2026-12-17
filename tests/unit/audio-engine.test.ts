@@ -205,9 +205,18 @@ describe('AudioEngine', () => {
     const b = ctx.sources.at(-1)!;
     expect(a.stoppedAt).not.toBeNull(); // the farmer doesn't talk over himself
     for (const p of paths(b, ctx.destination)) expect(p.at(-2)).toBe(engine.limiter as unknown as FakeNode);
+    expect(engine.speaking).toBe(true);
+    b.onended?.();
+    expect(engine.speaking).toBe(false); // the line ended: the next phrase may start
+    expect(engine.spoken.get('pl-3')).toBe(1);
     engine.setPaused(true);
     expect(engine.playVoice('pl-3')).toBe(false);
     engine.setPaused(false);
+    expect(engine.playVoice('pl-4')).toBe(true);
+    engine.clearVoices(); // the language changed
+    expect(engine.speaking).toBe(false);
+    expect(engine.hasVoice('pl-3')).toBe(false);
+    expect(engine.playVoice('pl-3')).toBe(false);
   });
 
   it('volume settings are clamped and applied', () => {

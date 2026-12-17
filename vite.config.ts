@@ -44,8 +44,8 @@ export default defineConfig({
         ],
       },
       injectManifest: {
-        // PRD §7: everything needed to play is stored on the first visit.
-        globPatterns: ['**/*.{js,css,html,png,json,webmanifest}'],
+        // PRD §7: everything needed to play is stored on the first visit, the voice clips too (assets/voice/**, T14).
+        globPatterns: ['**/*.{js,css,html,png,json,webmanifest,m4a}'],
         globIgnores: ['sw.js'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
