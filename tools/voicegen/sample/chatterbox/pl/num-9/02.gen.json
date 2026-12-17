@@ -1,0 +1,17 @@
+{
+  "engine": "chatterbox",
+  "model": "ResembleAI/chatterbox (multilingual, t3_mtl23ls_v2)",
+  "device": "cpu",
+  "lang": "pl",
+  "id": "num-9",
+  "text": "Dziewięć.",
+  "prompt": "Dziewięć.",
+  "seed": 1002,
+  "reference": null,
+  "params": {},
+  "sample_rate": 24000,
+  "raw_seconds": 4.88,
+  "gen_seconds": 29.1,
+  "rtf": 5.96,
+  "model_load_seconds": 16.8
+}

@@ -1,0 +1,17 @@
+{
+  "engine": "chatterbox",
+  "model": "ResembleAI/chatterbox (multilingual, t3_mtl23ls_v2)",
+  "device": "cpu",
+  "lang": "pl",
+  "id": "num-3",
+  "text": "Trzy.",
+  "prompt": "Trzy.",
+  "seed": 1001,
+  "reference": null,
+  "params": {},
+  "sample_rate": 24000,
+  "raw_seconds": 2.0,
+  "gen_seconds": 18.14,
+  "rtf": 9.07,
+  "model_load_seconds": 16.8
+}

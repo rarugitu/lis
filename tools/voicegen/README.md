@@ -62,7 +62,8 @@ all lines sound like the same farmer; those takes go to `out/voxcpm-voice/`. Wit
 and each take may sound like a different person. `--no-voice-ref` ignores the ★; `--param cfg=2.5` or
 `--param steps=16` tune VoxCPM2 (see `engines/voxcpm_engine.py`); `--engine chatterbox` uses the fallback.
 
-Generation can be stopped and restarted: takes that exist are kept. Every take is trimmed to 30 ms of silence
+Generation can be stopped and restarted: takes that exist are kept. Every take ends at its first pause of 0.4 s or more
+(engines sometimes keep babbling after a short line; every line is one breath), is trimmed to 30 ms of silence
 before and 80 ms after the voice, normalized to −16 LUFS (true peak at most −1.5 dBTP), and saved as mono AAC
 (`.m4a`, 44.1 kHz, 64 kbit/s), which Safari, Chrome and Firefox all play (D41).
 

@@ -1,0 +1,17 @@
+{
+  "engine": "chatterbox",
+  "model": "ResembleAI/chatterbox (multilingual, t3_mtl23ls_v2)",
+  "device": "cpu",
+  "lang": "pl",
+  "id": "hello",
+  "text": "Dzień dobry, lisku!",
+  "prompt": "Dzień dobry, lisku!",
+  "seed": 1001,
+  "reference": null,
+  "params": {},
+  "sample_rate": 24000,
+  "raw_seconds": 2.48,
+  "gen_seconds": 17.39,
+  "rtf": 7.01,
+  "model_load_seconds": 16.8
+}

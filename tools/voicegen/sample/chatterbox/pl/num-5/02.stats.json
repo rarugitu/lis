@@ -1,0 +1,13 @@
+{
+  "raw_seconds": 4.28,
+  "seconds": 1.28,
+  "trimmed_seconds": 3.0,
+  "cut_after_pause_seconds": 2.925,
+  "raw_peak_db": -0.89,
+  "raw_clipped": false,
+  "input_lufs": -20.9,
+  "gain_db": -0.61,
+  "lufs": -21.6,
+  "true_peak_db": -1.6,
+  "bytes": 11719
+}

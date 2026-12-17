@@ -2,6 +2,8 @@
 # requires-python = ">=3.11,<3.13"
 # dependencies = [
 #   "voxcpm==2.0.3",
+#   "torch>=2.6,<2.9",  # VoxCPM2 2.0.3 uses torch.jit.script, which newer PyTorch removed
+#   "torchaudio>=2.6,<2.9",
 #   "soundfile>=0.12",
 #   "numpy",
 # ]

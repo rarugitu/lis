@@ -49,6 +49,10 @@ TARGET_TP = -1.5
 LEAD_S = 0.03     # silence kept before the voice starts: clips start almost at once (counting along, §6)
 TAIL_S = 0.08     # silence kept after the voice ends
 TRIM_BELOW_PEAK_DB = 40.0  # anything quieter than (peak - 40 dB) at either end counts as silence
+# Engines sometimes keep "talking" after the line: a pause, then babble or noise (Chatterbox on one-word lines). Every
+# line is one breath, so the take ends at the first pause this long (quieter than peak - 30 dB in 20 ms windows).
+PAUSE_CUT_S = 0.4
+PAUSE_BELOW_PEAK_DB = 30.0
 OUT_RATE = 44100
 OUT_BITRATE = "64k"
 CLIP_EXT = "m4a"   # AAC in MP4: plays in Safari, Chrome and Firefox via Web Audio and <audio>
@@ -113,6 +117,37 @@ def take_name(n: int) -> str:
 
 # ---------------------------------------------------------------------------------------------- processing
 
+def cut_at_pause(wav: Path) -> float:
+    """Cuts `wav` (mono float, already trimmed) at the first long pause after the voice starts; returns seconds cut."""
+    import array
+    rate = 24000
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(wav), "-ac", "1", "-ar", str(rate), "-f", "f32le",
+                          "-"], capture_output=True, check=True).stdout
+    x = array.array("f", pcm)
+    win = rate // 50  # 20 ms
+    levels = [math.sqrt(sum(v * v for v in x[i:i + win]) / win) for i in range(0, len(x) - win + 1, win)]
+    if not levels:
+        return 0.0
+    loud = max(levels) * 10 ** (-PAUSE_BELOW_PEAK_DB / 20)
+    need = round(PAUSE_CUT_S * 50)
+    started, quiet = False, 0
+    for i, lv in enumerate(levels):
+        if lv >= loud:
+            started, quiet = True, 0
+        elif started:
+            quiet += 1
+            if quiet >= need:
+                end = (i - quiet + 1) / 50 + TAIL_S
+                total = len(x) / rate
+                if total - end < 0.05:
+                    return 0.0
+                tmp = wav.with_name(wav.stem + ".cut.wav")
+                ff_ok("-i", str(wav), "-af", f"atrim=end={end:.3f}", "-c:a", "pcm_f32le", str(tmp))
+                tmp.replace(wav)
+                return total - end
+    return 0.0
+
+
 def process_take(raw: Path, force: bool = False) -> dict | None:
     """raw .raw.wav -> trimmed, loudness-normalized mono AAC .m4a next to it. Returns the take's stats."""
     stem = raw.name[: -len(".raw.wav")]
@@ -130,6 +165,7 @@ def process_take(raw: Path, force: bool = False) -> dict | None:
             f"areverse,silenceremove=start_periods=1:start_threshold={thr:.1f}dB:start_silence={TAIL_S}:detection=peak,"
             "areverse")
     ff_ok("-i", str(raw), "-af", trim, "-ac", "1", "-c:a", "pcm_f32le", str(tmp))
+    cut_s = cut_at_pause(tmp)
     li, ltp = loudness(tmp)
     gain = min(TARGET_LUFS - li, TARGET_TP - ltp)
     chain = (f"volume={gain:.2f}dB,afade=t=in:d=0.008,areverse,afade=t=in:d=0.03,areverse,"
@@ -145,7 +181,7 @@ def process_take(raw: Path, force: bool = False) -> dict | None:
     out_li, out_tp = loudness(out)
     stats = {
         "raw_seconds": round(raw_s, 3), "seconds": round(probe_duration(out), 3),
-        "trimmed_seconds": round(raw_s - trimmed_s, 3),
+        "trimmed_seconds": round(raw_s - trimmed_s, 3), "cut_after_pause_seconds": round(cut_s, 3),
         "raw_peak_db": round(raw_peak, 2), "raw_clipped": raw_peak > -0.1,
         "input_lufs": round(li, 1), "gain_db": round(gain, 2), "lufs": round(out_li, 1), "true_peak_db": round(out_tp, 1),
         "bytes": out.stat().st_size,

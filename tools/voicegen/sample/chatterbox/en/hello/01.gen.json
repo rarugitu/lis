@@ -1,0 +1,17 @@
+{
+  "engine": "chatterbox",
+  "model": "ResembleAI/chatterbox (multilingual, t3_mtl23ls_v2)",
+  "device": "cpu",
+  "lang": "en",
+  "id": "hello",
+  "text": "Good morning, little fox!",
+  "prompt": "Good morning, little fox!",
+  "seed": 1001,
+  "reference": null,
+  "params": {},
+  "sample_rate": 24000,
+  "raw_seconds": 1.24,
+  "gen_seconds": 11.03,
+  "rtf": 8.9,
+  "model_load_seconds": 16.8
+}
