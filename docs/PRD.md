@@ -299,9 +299,14 @@ Lis uses the same stack and approach as Żaba, so its input layer, on-screen con
 | D31 | Facings | 8 facings named by screen direction. S, SE, E, NE and N are drawn; NW, W and SW are mirrored at runtime: their light then comes from the top-right, which doesn't show at this size, and it saves three of eight drawings. (Appendix B AT-04) | 2026-12-17 |
 | D32 | Ground transitions | Corner tiles on a dual grid, one set of 15 (plus 3 extra full tiles) per ground layer over a grass base, layered forest floor, soil, yard, run, path, water. Fences take the ground around them: yard next to the farm, grass in the fields. (Appendix B AT-11) | 2026-12-17 |
 | D33 | Depth of big props | The farmhouse and the coop are drawn as 16 px strips, each sorted by the front edge of the footprint under it; one depth for the whole building would put the fox behind the house at its corners. (Appendix B AT-12) | 2026-12-17 |
-| D34 | Character sizes | Fox in a 32×32 frame, hen 16×16, farmer 24×40, anchors at the feet (Appendix B.5). Proposals for T11, which may adjust them. | 2026-12-17 |
+| D34 | Character sizes | Fox in a 32×32 frame, hen 16×16, farmer 24×40, anchors at the feet (Appendix B.5). Proposed for T11 and kept (D50). | 2026-12-17 |
 | D35 | Palette | 58 named colours plus one shadow tone at 30% (Appendix C): bright meadow greens, a blue pond, a red-roofed cream house and a barn-red coop, white hens, an orange fox. | 2026-12-17 |
 | D36 | The coop gate | The map has no gate symbol: the run's fence tile next to the gate spot is drawn as a white gate, and the give spot gets a straw mat, so the delivery place stands out without words. (§3.5, Appendix B.4) | 2026-12-17 |
+| D50 | Drawing the characters | The generator builds the fox, the hen and the farmer from a few rounded solids (ellipsoids and tapered capsules) posed per frame, turns them to the facing and ray-casts them into pixels with the light from the top-left; eyes, beaks and moustaches are painted on where they face the viewer. One model gives all five drawn facings, so a character looks the same from every side, and a pose is a handful of numbers. The game needs the generated sheets for the characters (`npm run assets` before `npm run dev`); there is no placeholder fallback for them. (Appendix B.5) | 2026-12-17 |
+| D51 | The farmer's gestures | Too many: he points at the extra hens beside the board. Too few: he opens both hands (a new `shrug` animation), so the two outcomes look different. While counting and gesturing he turns to the board; otherwise he faces the fox when it is near, but never turns his back on the child. (§3.5.3, Appendix B.5) | 2026-12-17 |
+| D52 | The sack during a delivery | The fox sits down and watches; the sack stands at the farmer's feet on the board side, shrinks as he takes the hens out one by one, lies empty while he says how it went, and hops back onto the fox's back after a wrong count (D4). (§3.5) | 2026-12-17 |
+| D53 | The sack on the fox's back | Drawn at the fox's `sack` point: behind the fox when it faces down the screen, in front when it faces across or away. It wriggles in short bursts (about half a second in every two and a half) and hard for a moment after each catch, so it looks alive without fidgeting all the time. (§3.4.2) | 2026-12-17 |
+| D54 | Effects and the hiding hen | Feathers on a catch, a full-sack bounce and a release; dust where the fox leaps and lands; hearts and sparkles for exactly N, sparkles for each egg, at least 350 ms apart so nothing flashes more than 3 times a second. A hiding hen is the hen sheet's `hide` animation (head and neck) drawn over its bush or wheat, so it works in the wheat too and looks about; the bush's `hen` variant stays for the gallery. The alert "!" stays a placeholder until the UI art (T12). (§3.3, Appendix B.5) | 2026-12-17 |
 
 ---
 
@@ -385,7 +390,7 @@ The templates every asset follows, generated or drawn by an artist, adapted from
 - **Validation.** The build fails if a frame has the wrong size, a pixel is not a palette colour, a sprite touches its frame edge, a frame is empty, or an attachment point is missing.
 - **Override.** `art/override/<id>.png` replaces the generated sheet once it passes the same validation.
 - **Templates.** `art/templates/<id>-template.png` shows the frame grid, the anchor (red), the ground footprint (blue) and the palette strip, with a text legend of the rows. Templates are also exported for the planned assets below.
-- **Preview.** `art/preview/index.html` (open it through `npm run dev`) shows every asset and animation at ×4 on grass, path and yard, the whole farm (`node tools/artgen/farm-preview.ts`), and colour-blindness views. `node tools/artgen/peek.ts <id>` writes an enlarged sheet.
+- **Preview.** `art/preview/index.html` (open it through `npm run dev`) shows every asset and animation at ×4 on grass, path, yard, wheat and bush colours, the whole farm with the characters on it (`node tools/artgen/farm-preview.ts`), and colour-blindness views. `node tools/artgen/peek.ts <id>` writes an enlarged sheet.
 - `npm run assets:watch` regenerates on every change while the dev server runs.
 
 ### B.3 Ground
@@ -420,16 +425,16 @@ The templates every asset follows, generated or drawn by an artist, adapted from
 
 "Hides" marks props that can hide the fox or a hen; T08 shows their outline then (§4 "Never lost").
 
-### B.5 Characters (T11; proposals)
+### B.5 Characters (T11)
 
-Sizes proposed here and recorded in D34; T11 may adjust them and records any change.
+Sizes as proposed in D34. The generator builds each character from rounded solids posed per frame and draws all five facings from one model (D50); faces are painted on where they show.
 
 | ID | Frame | Anchor | Hitbox | Points | Notes |
 |---|---|---|---|---|---|
-| `fox` | 32×32 | (16, 27) | 14×7 | `sack`, `head` | body about 20×18 px; about one tile long |
-| `fox-sack` | 20×20 | (10, 18) | — | — | variants empty, few, many, full; drawn at the fox's `sack` point; still · wriggle 2×133 (loop) |
+| `fox` | 32×32 | (16, 27) | 14×7 | `sack`, `head` | orange with a cream chest, muzzle and tail tip, dark socks and ear tips; about one tile long |
+| `fox-sack` | 20×20 | (10, 18) | — | — | variants empty, few, many, full (1, 2 and 3 hen heads peek out); drawn at the fox's `sack` point; still · wriggle 2×133 (loop, in short bursts, D53) |
 | `hen` | 16×16 | (8, 13) | 8×4 | `head` | white with a red comb, orange beak and feet (as the hen in `prop-bush`) |
-| `farmer` | 24×40 | (12, 37) | 10×5 | `hand`, `head` | blue overalls, straw hat |
+| `farmer` | 24×40 | (12, 37) | 10×5 | `hand`, `head` | blue overalls over a red shirt, straw hat, brown moustache |
 
 | Character | Animation | Facings | Frames × ms | Loop |
 |---|---|---|---|---|
@@ -445,7 +450,7 @@ Sizes proposed here and recorded in D34; T11 may adjust them and records any cha
 | hen | hide · sit | S, SE · S | 2×250 · 2×400 | yes |
 | farmer | idle · walk | 5 | 2×400 · 4×133 | yes |
 | farmer | count · give-back | S, SE | 2×150 · 3×117 | no |
-| farmer | point | S, SE | 2×200 | holds the last frame |
+| farmer | point (too many) · shrug (too few) | S, SE | 2×200 · 2×200 | holds the last frame |
 | farmer | cheer · wave | S | 4×100 · 4×133 | wave loops |
 
 **Shadows and effects (T11):**
@@ -455,10 +460,10 @@ Sizes proposed here and recorded in D34; T11 may adjust them and records any cha
 | `shadow-fox` | 20×6 | (10, 3) | variants l, m, s for rising heights |
 | `shadow-hen` | 10×4 | (5, 2) | variants l, s |
 | `shadow-farmer` | 16×5 | (8, 2) | |
-| `fx-feathers` | 16×16 | (8, 12) | play 5×50: the puff of feathers on a catch |
-| `fx-dust` | 8×6 | (4, 5) | play 4×50 |
-| `fx-sparkle` | 7×7 | (3, 3) | play 4×67 |
-| `fx-heart` | 7×6 | (3, 5) | beat 2×200 (loop) |
+| `fx-feathers` | 16×16 | (8, 12) | play 5×50: the puff of feathers on a catch, a bounce off a full sack, a release |
+| `fx-dust` | 8×6 | (4, 5) | play 4×50: where the fox leaps and lands |
+| `fx-sparkle` | 7×7 | (3, 3) | play 4×67: round the board for exactly N and the eggs, at least 350 ms apart (D54) |
+| `fx-heart` | 7×6 | (3, 5) | beat 2×200 (loop): float up from the farmer and the fox for exactly N |
 
 ### B.6 UI (T12; proposals)
 

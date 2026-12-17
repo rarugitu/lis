@@ -1,13 +1,14 @@
 /**
  * Preview gallery (AG-06), ported from Żaba. Written to art/preview/index.html; open it through the dev server:
  *   npm run dev  →  http://localhost:5173/art/preview/index.html
- * Shows every generated sheet and animation at ×4 on grass, path and yard, the whole farm as drawn by the game's
- * scenery plan (art/preview/farm.png, from tools/artgen/farm-preview.ts), and colour-blindness simulations.
+ * Shows every generated sheet and animation at ×4 on grass, path, yard, wheat and bush colours, the whole farm as
+ * drawn by the game's scenery plan with the characters on it (art/preview/farm.png, from
+ * tools/artgen/farm-preview.ts), and colour-blindness simulations.
  */
 import { palette } from './palette.ts';
 
 export function buildGallery(ids: string[]): string {
-  const bg = { grass: palette.colors['grass-2'], path: palette.colors['sand-1'], yard: palette.colors['yard-1'] };
+  const bg = { grass: palette.colors['grass-2'], path: palette.colors['sand-1'], yard: palette.colors['yard-1'], wheat: palette.colors['wheat-1'], bush: palette.colors['grass-1'] };
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Lis: asset preview gallery</title>
 <style>
@@ -35,12 +36,14 @@ export function buildGallery(ids: string[]): string {
   <label><input type="radio" name="bg" value="grass" checked> grass</label>
   <label><input type="radio" name="bg" value="path"> path</label>
   <label><input type="radio" name="bg" value="yard"> yard</label>
+  <label><input type="radio" name="bg" value="wheat"> wheat</label>
+  <label><input type="radio" name="bg" value="bush"> bush</label>
   &nbsp; Scale: <select id="scale"><option selected>4</option><option>3</option><option>6</option></select>
   &nbsp; Vision: <select id="cvd"><option value="">normal</option><option value="deut">deuteranopia</option><option value="prot">protanopia</option><option value="trit">tritanopia</option></select>
   &nbsp; <label><input type="checkbox" id="showSheets"> show full sheets</label>
 </div>
 <div id="cvd-wrap">
-<h2>The farm, drawn from the generated art (art/preview/farm.png, ×2)</h2>
+<h2>The farm with its characters, drawn from the generated art (art/preview/farm.png, ×2)</h2>
 <div class="farm"><img id="farm" src="farm.png" alt="" onerror="this.parentElement.textContent='Run: node tools/artgen/farm-preview.ts'"></div>
 <div id="list"></div>
 </div>

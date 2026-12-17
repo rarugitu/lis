@@ -9,7 +9,7 @@
  * Sheet layout (AT-07): rows are variant × animation × facing, in the order listed here; columns are frames.
  * Sheet width = cols × w, where cols = the largest frame count of the asset.
  *
- * Assets marked `planned` are templates for later tasks (T11 characters, T12 UI): the generator exports their
+ * Assets marked `planned` are templates for a later task (T12 UI): the generator exports their
  * artist templates but draws no sheet yet, and the game doesn't load them.
  */
 
@@ -57,7 +57,7 @@ export interface AssetSpec {
   /** Ground hitbox ellipse [w, h] in pixels, centred on the anchor (characters). */
   hitbox?: [number, number];
   /** Template only, drawn by a later task. */
-  planned?: 'T11' | 'T12';
+  planned?: 'T12';
 }
 
 const A = (name: string, facings: readonly Facing[], frames: number, ms: number, loop: boolean | 'hold' = false): AnimSpec =>
@@ -119,9 +119,9 @@ export const ASSETS: AssetSpec[] = [
   { id: 'prop-reeds', group: 'prop', w: 16, h: 24, anchor: [8, 20], anims: [A('sway', NONE, 2, 600, true)] },
   { id: 'prop-lily', group: 'prop', w: 16, h: 10, anchor: [8, 5], variants: ['pad', 'flower'], anims: still },
 
-  // ---------- B.1 Characters (T11; proposals) ----------
+  // ---------- B.5 Characters, shadows and effects (T11) ----------
   {
-    id: 'fox', group: 'character', planned: 'T11', w: 32, h: 32, anchor: [16, 27], hitbox: [14, 7], points: ['sack', 'head'],
+    id: 'fox', group: 'character', w: 32, h: 32, anchor: [16, 27], hitbox: [14, 7], points: ['sack', 'head'],
     anims: [
       A('idle', F5, 4, 200, true), A('run', F5, 6, 67, true),
       A('pounce-crouch', F5, 2, 67), A('pounce-air', F5, 2, 100, true), A('pounce-land', F5, 2, 83),
@@ -129,28 +129,28 @@ export const ASSETS: AssetSpec[] = [
       A('look', SSE, 3, 100, 'hold'), A('happy', S, 4, 100), A('oops', S, 3, 117),
     ],
   },
-  { id: 'fox-sack', group: 'character', planned: 'T11', w: 20, h: 20, anchor: [10, 18], variants: ['empty', 'few', 'many', 'full'], anims: [A('still', NONE, 1, 0), A('wriggle', NONE, 2, 133, true)] },
+  { id: 'fox-sack', group: 'character', w: 20, h: 20, anchor: [10, 18], variants: ['empty', 'few', 'many', 'full'], anims: [A('still', NONE, 1, 0), A('wriggle', NONE, 2, 133, true)] },
   {
-    id: 'hen', group: 'character', planned: 'T11', w: 16, h: 16, anchor: [8, 13], hitbox: [8, 4], points: ['head'],
+    id: 'hen', group: 'character', w: 16, h: 16, anchor: [8, 13], hitbox: [8, 4], points: ['head'],
     anims: [
       A('idle', F5, 2, 300, true), A('peck', F5, 3, 100), A('walk', F5, 4, 100, true), A('run', F5, 4, 67, true),
       A('flap', F5, 2, 67, true), A('hide', SSE, 2, 250, true), A('sit', S, 2, 400, true),
     ],
   },
   {
-    id: 'farmer', group: 'character', planned: 'T11', w: 24, h: 40, anchor: [12, 37], hitbox: [10, 5], points: ['hand', 'head'],
+    id: 'farmer', group: 'character', w: 24, h: 40, anchor: [12, 37], hitbox: [10, 5], points: ['hand', 'head'],
     anims: [
-      A('idle', F5, 2, 400, true), A('walk', F5, 4, 133, true), A('count', SSE, 2, 150), A('point', SSE, 2, 200, 'hold'),
+      A('idle', F5, 2, 400, true), A('walk', F5, 4, 133, true), A('count', SSE, 2, 150), A('point', SSE, 2, 200, 'hold'), A('shrug', SSE, 2, 200, 'hold'),
       A('cheer', S, 4, 100), A('give-back', SSE, 3, 117), A('wave', S, 4, 133, true),
     ],
   },
-  { id: 'shadow-fox', group: 'shadow', planned: 'T11', w: 20, h: 6, anchor: [10, 3], variants: ['l', 'm', 's'], anims: still },
-  { id: 'shadow-hen', group: 'shadow', planned: 'T11', w: 10, h: 4, anchor: [5, 2], variants: ['l', 's'], anims: still },
-  { id: 'shadow-farmer', group: 'shadow', planned: 'T11', w: 16, h: 5, anchor: [8, 2], anims: still },
-  { id: 'fx-feathers', group: 'fx', planned: 'T11', w: 16, h: 16, anchor: [8, 12], anims: [A('play', NONE, 5, 50)] },
-  { id: 'fx-dust', group: 'fx', planned: 'T11', w: 8, h: 6, anchor: [4, 5], anims: [A('play', NONE, 4, 50)] },
-  { id: 'fx-sparkle', group: 'fx', planned: 'T11', w: 7, h: 7, anchor: [3, 3], anims: [A('play', NONE, 4, 67)] },
-  { id: 'fx-heart', group: 'fx', planned: 'T11', w: 7, h: 6, anchor: [3, 5], anims: [A('beat', NONE, 2, 200, true)] },
+  { id: 'shadow-fox', group: 'shadow', w: 20, h: 6, anchor: [10, 3], variants: ['l', 'm', 's'], anims: still },
+  { id: 'shadow-hen', group: 'shadow', w: 10, h: 4, anchor: [5, 2], variants: ['l', 's'], anims: still },
+  { id: 'shadow-farmer', group: 'shadow', w: 16, h: 5, anchor: [8, 2], anims: still },
+  { id: 'fx-feathers', group: 'fx', w: 16, h: 16, anchor: [8, 12], anims: [A('play', NONE, 5, 50)] },
+  { id: 'fx-dust', group: 'fx', w: 8, h: 6, anchor: [4, 5], anims: [A('play', NONE, 4, 50)] },
+  { id: 'fx-sparkle', group: 'fx', w: 7, h: 7, anchor: [3, 3], anims: [A('play', NONE, 4, 67)] },
+  { id: 'fx-heart', group: 'fx', w: 7, h: 6, anchor: [3, 5], anims: [A('beat', NONE, 2, 200, true)] },
 
   // ---------- B.5 UI (T12; proposals) ----------
   { id: 'ui-board', group: 'ui', planned: 'T12', w: 24, h: 24, anchor: [0, 0], anims: still },

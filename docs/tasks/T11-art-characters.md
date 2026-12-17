@@ -29,11 +29,11 @@ the placeholders. Friendly and readable at ×1; nothing scary (§1).
 
 ## Acceptance criteria
 
-- [ ] Every animation listed above exists, validates against its template, and plays in the gallery.
-- [ ] In game, the fox faces each of the 8 directions correctly (mirrored ones included).
-- [ ] The sack visibly grows at 5 and 9 hens.
+- [x] Every animation listed above exists, validates against its template, and plays in the gallery.
+- [x] In game, the fox faces each of the 8 directions correctly (mirrored ones included).
+- [x] The sack visibly grows at 5 and 9 hens.
 - [ ] A 4-year-old can tell fox, hen and farmer apart at ×1 (owner check in the gallery; note it in the PR).
-- [ ] No effect flashes more than 3 times per second.
+- [x] No effect flashes more than 3 times per second.
 
 ## Tests
 
