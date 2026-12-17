@@ -37,11 +37,11 @@ An empty Lis that builds, tests, installs as a PWA and deploys to `https://lis.p
 ## Acceptance criteria
 
 - [ ] `npm run test:all` passes locally and the `ci` check passes on the PR.
-- [ ] `npm run build` produces `dist/` with `sw.js` and `manifest.webmanifest`.
-- [ ] The picture stays crisp at whole-number scales (480×270 → ×4 on 1920×1080) and fills a 4:3 iPad screen
+- [x] `npm run build` produces `dist/` with `sw.js` and `manifest.webmanifest`.
+- [x] The picture stays crisp at whole-number scales (480×270 → ×4 on 1920×1080) and fills a 4:3 iPad screen
       without black bars.
-- [ ] E2E: the page loads with no console errors; after one online visit it launches offline (`offline.spec.ts`).
-- [ ] The README lists the owner's one-time setup: DNS `CNAME lis → rarugitu.github.io`, Pages source "GitHub
+- [x] E2E: the page loads with no console errors; after one online visit it launches offline (`offline.spec.ts`).
+- [x] The README lists the owner's one-time setup: DNS `CNAME lis → rarugitu.github.io`, Pages source "GitHub
       Actions", custom domain `lis.pieszy.dev`, HTTPS enforced.
 
 ## Tests

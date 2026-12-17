@@ -1,0 +1,41 @@
+/** Lis entry point: creates the app and the Phaser game (480×270 or more, crisp pixels, whole-number scaling, PRD §4). */
+import Phaser from 'phaser';
+import { App } from './app/app.ts';
+import { FarmScene } from './render/farm.ts';
+import { T } from './sim/tuning.ts';
+import { registerServiceWorker } from './app/sw.ts';
+
+declare const __APP_VERSION__: string;
+
+const params = new URLSearchParams(location.search);
+const app = new App({ version: __APP_VERSION__, dev: import.meta.env.DEV });
+
+const game = new Phaser.Game({
+  type: Phaser.WEBGL,
+  parent: 'game',
+  width: T.viewW,
+  height: T.viewH,
+  pixelArt: true,
+  backgroundColor: '#2f5a2a',
+  scale: { mode: Phaser.Scale.NONE, width: T.viewW, height: T.viewH },
+  // We read controllers, keys and touches ourselves (src/input/), and will play audio ourselves (src/audio/).
+  input: { gamepad: false, keyboard: false, mouse: true, touch: false },
+  audio: { noAudio: true },
+  fps: { target: 60, smoothStep: true },
+  banner: false,
+  disableContextMenu: true,
+  callbacks: {
+    preBoot: (g) => { g.registry.set('app', app); },
+    postBoot: (g) => {
+      app.platform.onResize = (w, h) => { g.scale.resize(w, h); };
+      app.platform.attach(g.canvas);
+      app.platform.onVisibility = (hidden) => app.setHidden(hidden);
+    },
+  },
+  scene: [FarmScene],
+});
+
+// Test hook for the end-to-end tests (read-only use): /?test
+if (params.has('test')) (window as unknown as { __lis: unknown }).__lis = { app, game };
+
+registerServiceWorker();
