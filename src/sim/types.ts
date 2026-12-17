@@ -70,8 +70,50 @@ export interface Fox {
   sack: number;
 }
 
+/**
+ * The hens' states (§3.3 diagram): peck (wanders and pecks), alert (froze with a "!"), flee (zigzags away), tired
+ * (sits and pants), hide (in a bush or the wheat, only the head showing), released (just let out of the sack: flees
+ * for 2 s, then pecks). Being in the sack or in the coop isn't a state: those hens leave the map.
+ */
+export type HenState = 'peck' | 'alert' | 'flee' | 'tired' | 'hide' | 'released';
+
+export interface Hen {
+  id: number;
+  x: number;
+  y: number;
+  dirX: number;
+  dirY: number;
+  facing: Facing;
+  /** Ground movement in the last tick, tiles. */
+  vx: number;
+  vy: number;
+  state: HenState;
+  stateT: number;
+  /** peck: where it is walking to, or null while it stands and pecks. */
+  goal: { x: number; y: number } | null;
+  /** peck: ticks of pecking left before it walks again. */
+  wait: number;
+  /** flee: the current heading (unit length). */
+  headX: number;
+  headY: number;
+  /** flee: this hen's zigzag phase, so a flock doesn't swing in step. */
+  zig: number;
+  /** flee: will it duck into cover it passes? Rolled when it starts to flee. */
+  willHide: boolean;
+  /** The cover tile it is running into or hiding in. */
+  cover: { x: number; y: number } | null;
+  /** hide: ticks the fox has been away. */
+  calm: number;
+}
+
 /** Things that happened during a tick, for sound, effects, voice and rumble. Cleared at the start of each tick. */
 export type WorldEvent =
   | { type: 'pounce'; x: number; y: number; henId: number | null }
   | { type: 'land'; x: number; y: number }
-  | { type: 'miss'; x: number; y: number };
+  | { type: 'miss'; x: number; y: number }
+  /** A hen noticed the fox: show "!" (§3.3.2). */
+  | { type: 'alert'; henId: number }
+  /** A hen ducked into cover: the leaves rustle (§3.3.3). */
+  | { type: 'hide'; henId: number; x: number; y: number }
+  /** A new hen wandered in from the forest edge (§3.3.1). */
+  | { type: 'hen-enter'; henId: number };

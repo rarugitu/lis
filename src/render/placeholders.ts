@@ -89,6 +89,7 @@ function ellipse(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: numb
 /** Placeholder colours of the characters (task T04 on); the character art replaces them (T11). */
 export const ACTOR_COLORS = {
   fox: '#e2742a', foxDark: '#9c4416', foxLight: '#fbf1e0',
+  hen: '#fbf7ef', henShade: '#d8d0c0', comb: '#e0403a', beak: '#f0b030', eye: '#2a1a10',
 } as const;
 
 /**
@@ -117,4 +118,41 @@ export function makeActorTextures(scene: Phaser.Scene) {
   });
   make('ph-nose', 4, 4, (ctx) => { ellipse(ctx, 2, 2, 2, 2, ACTOR_COLORS.foxLight); ctx.fillStyle = '#2a1a10'; ctx.fillRect(1, 1, 2, 2); });
   make('ph-tail', 8, 6, (ctx) => { ellipse(ctx, 4, 3, 4, 3, ACTOR_COLORS.fox); ellipse(ctx, 5, 3, 2, 2, ACTOR_COLORS.foxLight); });
+
+  // Hens face right; the renderer flips them. Origin: the point between the feet (0.5, 1).
+  const c = ACTOR_COLORS;
+  const henHead = (ctx: CanvasRenderingContext2D, x: number, y: number) => {
+    ellipse(ctx, x, y, 2, 2, c.hen);
+    ctx.fillStyle = c.comb; ctx.fillRect(x - 1, y - 3, 2, 1); ctx.fillRect(x, y - 4, 1, 1);
+    ctx.fillStyle = c.beak; ctx.fillRect(x + 2, y - 1, 2, 1);
+    ctx.fillStyle = c.eye; ctx.fillRect(x + 1, y - 1, 1, 1);
+  };
+  make('ph-hen', 12, 12, (ctx) => {
+    ellipse(ctx, 5, 8, 5, 3, c.henShade);
+    ellipse(ctx, 5, 7, 4, 3, c.hen);
+    ctx.fillStyle = c.beak; ctx.fillRect(4, 11, 1, 1); ctx.fillRect(6, 11, 1, 1);
+    henHead(ctx, 8, 5);
+  });
+  make('ph-hen-peck', 12, 12, (ctx) => {
+    ellipse(ctx, 5, 8, 5, 3, c.henShade);
+    ellipse(ctx, 5, 7, 4, 3, c.hen);
+    ctx.fillStyle = c.beak; ctx.fillRect(4, 11, 1, 1); ctx.fillRect(6, 11, 1, 1);
+    henHead(ctx, 8, 8);
+  });
+  // Tired: sits flat, eyes shut.
+  make('ph-hen-tired', 12, 12, (ctx) => {
+    ellipse(ctx, 5, 10, 5, 2, c.henShade);
+    ellipse(ctx, 5, 9, 5, 2, c.hen);
+    ellipse(ctx, 8, 7, 2, 2, c.hen);
+    ctx.fillStyle = c.comb; ctx.fillRect(7, 4, 2, 1);
+    ctx.fillStyle = c.beak; ctx.fillRect(10, 7, 2, 1);
+    ctx.fillStyle = c.eye; ctx.fillRect(8, 7, 2, 1);
+  });
+  // Hiding: only the head pokes out of the leaves (§3.3.3).
+  make('ph-hen-head', 8, 7, (ctx) => henHead(ctx, 3, 4));
+  // "!" over an alerted hen (§3.3.2).
+  make('ph-alert', 5, 9, (ctx) => {
+    ctx.fillStyle = '#2a1a10'; ctx.fillRect(0, 0, 5, 9);
+    ctx.fillStyle = '#ffd23a'; ctx.fillRect(1, 1, 3, 4); ctx.fillRect(1, 6, 3, 2);
+  });
 }

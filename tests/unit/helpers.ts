@@ -33,6 +33,7 @@ export function room(size = 21, extra: [number, number, string][] = []): FarmMap
   return parseMap(rows.map((r) => r.join('')));
 }
 
+/** A world in a `room`, with no hens unless `opts.hensFree` asks for them. */
 export function roomWorld(opts: WorldOptions = {}, size = 21, extra: [number, number, string][] = []): World {
-  return new World({ seed: 7, map: room(size, extra), ...opts });
+  return new World({ seed: 7, map: room(size, extra), hensFree: 0, ...opts });
 }

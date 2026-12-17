@@ -9,17 +9,20 @@ import { parseMap, tileCenter, type FarmMap } from './map.ts';
 import { FARM_LAYOUT } from '../data/farm.ts';
 import { moveCircle, screenToGround, type Circle, type Vec } from './geom.ts';
 import { faceFox, foxStep, homingTarget, newFox, pounceAssistTarget, pounceZ, pouncePoint } from './fox.ts';
-import type { Fox, FoxState, PlayerInput, WorldEvent } from './types.ts';
+import { newHen, pickEntry, startSpots, stepHens, type HenWorld } from './hens.ts';
+import type { Fox, FoxState, Hen, HenState, PlayerInput, WorldEvent } from './types.ts';
 
 export interface WorldOptions {
   seed?: number;
   map?: FarmMap;
+  /** Free hens to keep on the map (default `hens_free`, §3.3.1). Tests use 0 to place hens themselves. */
+  hensFree?: number;
 }
 
 /** Something the pounce can aim at. */
 export interface Target { id: number; x: number; y: number }
 
-export class World {
+export class World implements HenWorld {
   readonly map: FarmMap;
   readonly rnd: Random;
   /** Ticks run so far. */
@@ -27,12 +30,21 @@ export class World {
   /** What happened during the last tick. */
   events: WorldEvent[] = [];
   readonly fox: Fox;
+  /** The free hens on the map (§3.3). Hens in the sack or the coop are only counted. */
+  hens: Hen[] = [];
+  /** How many free hens the map keeps (§3.3.1). */
+  readonly hensFree: number;
+  private nextId = 1;
+  /** Ticks until another hen may wander in. */
+  private entryWait = 0;
 
   constructor(opts: WorldOptions = {}) {
     this.map = opts.map ?? parseMap(FARM_LAYOUT);
     this.rnd = new Random(opts.seed ?? 12345);
     const start = tileCenter(this.map.spots.start);
     this.fox = newFox(start.x, start.y);
+    this.hensFree = opts.hensFree ?? T.hens_free;
+    for (const p of startSpots(this, this.hensFree)) this.addHen(p.x, p.y);
   }
 
   emit(e: WorldEvent) { this.events.push(e); }
@@ -42,13 +54,48 @@ export class World {
     this.time++;
     this.events.length = 0;
     this.stepFox(input);
+    stepHens(this);
+    this.topUpHens();
   }
 
-  /** What the pounce may aim at and catch: none until the hens arrive (T05). */
-  pounceTargets(): Target[] { return []; }
+  /** What the pounce may aim at and catch: every free hen, hidden ones too (§3.3). */
+  pounceTargets(): Target[] { return this.hens; }
 
-  /** Circles the fox can't pass through, on the ground or in the air (where it passes over the hens). */
-  foxSolids(_inAir: boolean): Circle[] { return []; }
+  /** Circles the fox can't pass through: the hens on the ground (in the air it passes over them). */
+  foxSolids(inAir: boolean): Circle[] {
+    const out = this.staticSolids();
+    if (!inAir) for (const h of this.hens) out.push({ x: h.x, y: h.y, r: T.henRadius });
+    return out;
+  }
+
+  /** Solid circles that aren't characters on the loose (the farmer, T07). */
+  staticSolids(): Circle[] { return []; }
+
+  // ------------------------------------------------------------------ hens (§3.3)
+
+  /** Put a hen on the map (start of the game, a new hen wandering in, a hen let out of the sack, tests). */
+  addHen(x: number, y: number, state: HenState = 'peck'): Hen {
+    const h = newHen(this.nextId++, x, y, state);
+    h.wait = this.rnd.int(T.henPeckMin, T.henPeckMax);
+    this.hens.push(h);
+    return h;
+  }
+
+  removeHen(id: number) { this.hens = this.hens.filter((h) => h.id !== id); }
+
+  hen(id: number): Hen | undefined { return this.hens.find((h) => h.id === id); }
+
+  /** Keep `hensFree` hens on the map: new ones wander in from the forest edge, out of view (§3.3.1, D16). */
+  private topUpHens() {
+    if (this.entryWait > 0) this.entryWait--;
+    if (this.hens.length >= this.hensFree || this.entryWait > 0) return;
+    const p = pickEntry(this);
+    if (!p) return;
+    const h = this.addHen(p.x, p.y);
+    h.wait = 0; // walk in straight away
+    this.entryWait = T.henEntryInterval;
+    this.emit({ type: 'hen-enter', henId: h.id });
+  }
 
   // ------------------------------------------------------------------ the fox (§3.2)
 
@@ -129,6 +176,8 @@ export class World {
     this.emit({ type: 'land', x: f.x, y: f.y });
     const caught = this.landPounce();
     f.pounce = null;
+    this.moveFox(0, 0); // landed next to a hen it didn't catch: step off it
+    f.vx = 0; f.vy = 0;
     if (caught) return;
     this.emit({ type: 'miss', x: f.x, y: f.y });
     // A pounce pressed in the air starts at once (no head-shake, the child is already trying again, D20).

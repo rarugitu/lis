@@ -4,9 +4,11 @@
  * Reads the world; never changes it.
  */
 import type Phaser from 'phaser';
-import type { Fox } from '../sim/types.ts';
+import type { Fox, Hen } from '../sim/types.ts';
+import type { FarmMap } from '../sim/map.ts';
 import { T } from '../sim/tuning.ts';
 import { depthKey, toScreen } from './iso.ts';
+import { BOXES } from './placeholders.ts';
 
 /** Small depth offsets that keep the parts of one character in order. */
 const EPS = 0.001;
@@ -45,5 +47,59 @@ export class FoxView {
     this.nose.setPosition(Math.round(at.x + head.x) + wob, Math.round(at.y - 6 + head.y * 1.4) - bob).setDepth(d + (head.y >= 0 ? EPS : -EPS));
     const tail = screenOffset(-f.dirX * 0.38, -f.dirY * 0.38);
     this.tail.setPosition(Math.round(at.x + tail.x), Math.round(at.y - 3 + tail.y) - bob + Math.round(Math.sin(time / 180))).setDepth(d + (tail.y >= 0 ? EPS : -EPS));
+  }
+}
+
+interface HenSprites { shadow: Phaser.GameObjects.Image; body: Phaser.GameObjects.Image; alert: Phaser.GameObjects.Image }
+
+/** The free hens: white shapes, a "!" when alert, sitting when tired, only the head when hiding (§3.3). */
+export class HenViews {
+  private sprites = new Map<number, HenSprites>();
+  private scene: Phaser.Scene;
+  private map: FarmMap;
+  constructor(scene: Phaser.Scene, map: FarmMap) { this.scene = scene; this.map = map; }
+
+  update(hens: readonly Hen[], time: number) {
+    const seen = new Set<number>();
+    for (const h of hens) {
+      seen.add(h.id);
+      let s = this.sprites.get(h.id);
+      if (!s) {
+        s = {
+          shadow: this.scene.add.image(0, 0, 'ph-shadow').setScale(0.7),
+          body: this.scene.add.image(0, 0, 'ph-hen').setOrigin(0.5, 1),
+          alert: this.scene.add.image(0, 0, 'ph-alert').setOrigin(0.5, 1),
+        };
+        this.sprites.set(h.id, s);
+      }
+      const p = toScreen(h.x, h.y);
+      const d = depthKey(h.x, h.y);
+      const px = Math.round(p.x), py = Math.round(p.y);
+      const right = toScreen(h.dirX, h.dirY).x - toScreen(0, 0).x >= 0;
+      s.body.setFlipX(!right);
+      if (h.state === 'hide') {
+        // Only the head, above the leaves of its bush or wheat.
+        const t = this.map.tiles[Math.floor(h.y)]?.[Math.floor(h.x)];
+        const kind = t?.ground === 'wheat' ? 'wheat' : 'bush';
+        const top = BOXES[kind]?.h ?? 6;
+        const peek = Math.round(Math.sin(time / 300 + h.id) * 1);
+        s.body.setTexture('ph-hen-head').setPosition(px, py - top + 2 + peek).setDepth(d + 0.01);
+        s.shadow.setVisible(false);
+      } else {
+        const tex = h.state === 'tired' ? 'ph-hen-tired' : h.state === 'peck' && !h.goal && (h.wait + h.id) % 40 < 12 ? 'ph-hen-peck' : 'ph-hen';
+        // Running hens bob; tired hens pant.
+        const bob = h.state === 'flee' || h.state === 'released' ? Math.round(Math.abs(Math.sin(h.stateT * 0.6))) : 0;
+        s.body.setTexture(tex).setPosition(px, py - bob).setDepth(d);
+        if (h.state === 'tired') s.body.setScale(1, 1 + 0.08 * Math.sin(time / 110));
+        else s.body.setScale(1);
+        s.shadow.setVisible(true).setPosition(px, py).setDepth(d - 2 * EPS);
+      }
+      s.alert.setVisible(h.state === 'alert').setPosition(px, py - 14).setDepth(d + 2 * EPS);
+    }
+    for (const [id, s] of this.sprites) {
+      if (seen.has(id)) continue;
+      s.shadow.destroy(); s.body.destroy(); s.alert.destroy();
+      this.sprites.delete(id);
+    }
   }
 }

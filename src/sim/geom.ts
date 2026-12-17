@@ -92,8 +92,9 @@ function pushOut(map: FarmMap, x: number, y: number, r: number, solids: readonly
 
 /**
  * Move a circle by (dx, dy) on the ground, sliding along blocking tiles and solid circles instead of stopping dead
- * (§3.2.5). The move is split into steps shorter than half the radius, so nothing is ever tunnelled through, and a
- * circle never ends up overlapping a blocking tile it didn't already overlap.
+ * (§3.2.5). The move is split into steps shorter than half the radius, so nothing is ever tunnelled through. A step
+ * never ends overlapping a blocking tile, nor deeper inside a solid circle than it started (a circle that starts
+ * inside one is pushed out).
  */
 export function moveCircle(map: FarmMap, x: number, y: number, dx: number, dy: number, r: number, solids: readonly Circle[] = []): Vec {
   const len = Math.hypot(dx, dy);
@@ -108,15 +109,25 @@ export function moveCircle(map: FarmMap, x: number, y: number, dx: number, dy: n
       p = q;
       if (!moved) break;
     }
-    if (circleBlocked(map, p.x, p.y, r) && !circleBlocked(map, cx, cy, r)) {
-      // Rare: squeezed between tiles and solids. Try each axis alone, else stay.
-      if (!circleBlocked(map, cx + sx, cy, r)) p = { x: cx + sx, y: cy };
-      else if (!circleBlocked(map, cx, cy + sy, r)) p = { x: cx, y: cy + sy };
-      else p = { x: cx, y: cy };
+    const from = { x: cx, y: cy };
+    if (!stepOk(map, from, p, r, solids)) {
+      // Squeezed between tiles and solids: try each axis alone, else stay.
+      const tries = [{ x: cx + sx, y: cy }, { x: cx, y: cy + sy }];
+      p = tries.find((t) => stepOk(map, from, t, r, solids)) ?? from;
     }
     cx = p.x; cy = p.y;
   }
   return { x: cx, y: cy };
+}
+
+/** A step is fine if it doesn't enter a blocking tile and doesn't go deeper into any solid circle. */
+function stepOk(map: FarmMap, from: Vec, to: Vec, r: number, solids: readonly Circle[]): boolean {
+  if (circleBlocked(map, to.x, to.y, r) && !circleBlocked(map, from.x, from.y, r)) return false;
+  for (const c of solids) {
+    const d = Math.hypot(to.x - c.x, to.y - c.y);
+    if (d < r + c.r - 1e-9 && d < Math.hypot(from.x - c.x, from.y - c.y) - 1e-9) return false;
+  }
+  return true;
 }
 
 /** How far a circle can travel in a straight line before it would touch a blocking tile, up to `max`. */

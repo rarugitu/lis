@@ -10,7 +10,7 @@ import type { World } from '../sim/world.ts';
 import { FollowCamera } from './camera.ts';
 import { depthKey, mapBounds, toGround, toScreen, type Bounds, type Point } from './iso.ts';
 import { BOXES, GROUND_COLORS, makeActorTextures, makePlaceholderTextures } from './placeholders.ts';
-import { FoxView } from './actors.ts';
+import { FoxView, HenViews } from './actors.ts';
 
 /** Ground tiles sit below everything; the debug overlay above everything. */
 export const D_GROUND = -1_000_000;
@@ -27,6 +27,7 @@ export class FarmScene extends Phaser.Scene {
   private bounds!: Bounds;
   private hover: Phaser.GameObjects.Text | null = null;
   private foxView!: FoxView;
+  private henViews!: HenViews;
 
   constructor() { super('farm'); }
 
@@ -42,6 +43,7 @@ export class FarmScene extends Phaser.Scene {
     this.buildGround();
     this.buildProps();
     this.foxView = new FoxView(this);
+    this.henViews = new HenViews(this, this.map);
     if (new URLSearchParams(location.search).has('debug')) this.buildDebug();
     const { fox } = this.world;
     this.target = toScreen(fox.x, fox.y);
@@ -109,6 +111,7 @@ export class FarmScene extends Phaser.Scene {
     this.app.takeEvents();
     const { fox } = this.world;
     this.foxView.update(fox, time);
+    this.henViews.update(this.world.hens, time);
     this.target = toScreen(fox.x, fox.y);
     const a = toScreen(0, 0), v = toScreen(fox.vx, fox.vy);
     this.targetDir = { x: v.x - a.x, y: v.y - a.y };

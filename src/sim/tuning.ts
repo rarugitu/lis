@@ -63,4 +63,37 @@ export const T = {
   pounceReachMax: 2.6,
   /** The head-shake after a pounce that lands on nothing (§3.2.3). */
   shakeTicks: s(0.3),
+
+  // ---- Hens (§3.3, task T05) ----
+  /** A hen is a circle on the ground grid, smaller than the fox. */
+  henRadius: 0.22,
+  /** Walking speed while pecking, tiles per second. */
+  henWalkSpeed: 0.8,
+  /** How far a pecking hen wanders in one go, tiles. */
+  henWanderRange: 2.5,
+  /** How long a hen stands and pecks between walks. */
+  henPeckMin: s(1),
+  henPeckMax: s(3.5),
+  /** How long an alerted hen freezes with a "!" before it runs. */
+  henAlertTicks: s(0.4),
+  /** Zigzag while fleeing: the swing either side of "straight away from the fox", and the time for one swing. */
+  henZigzagDeg: 35,
+  henZigzagPeriod: s(0.7),
+  /** A fleeing hen picks a new heading this often. */
+  henSteerTicks: 5,
+  /** How far ahead a fleeing hen looks for open ground, tiles. */
+  henLookAhead: 3,
+  /** The chance that a fleeing hen ducks into cover it passes, and how close the cover must be (tiles). */
+  henHideChance: 0.6,
+  henHideReach: 1.3,
+  /** A hidden hen comes out once the fox has been beyond `hen_alert_radius` this long. */
+  henHideCalmTicks: s(1),
+  /** A hen let out of the sack flees this long, then pecks (§3.3.5). */
+  henReleasedTicks: s(2),
+  /** New hens wander in at least this far from the fox, out of view (§3.3.1, task T05). */
+  henEntryMinFoxDistance: 12,
+  /** At most one new hen this often. */
+  henEntryInterval: s(0.5),
+  /** At the start, hens are spread at least this far from the fox. */
+  henStartMinFoxDistance: 7,
 } as const;
