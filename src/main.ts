@@ -2,6 +2,7 @@
 import Phaser from 'phaser';
 import { App } from './app/app.ts';
 import { FarmScene } from './render/farm.ts';
+import { UIScene } from './render/ui.ts';
 import { T } from './sim/tuning.ts';
 import { registerServiceWorker } from './app/sw.ts';
 import { startPadTest } from './app/padtest.ts';
@@ -10,7 +11,7 @@ declare const __APP_VERSION__: string;
 
 const params = new URLSearchParams(location.search);
 const seed = params.has('seed') ? Number(params.get('seed')) >>> 0 : undefined;
-// Counting level until the parent corner exists (task T15): ?level=1|2|3, saved like the setting.
+// Counting level for development (the settings change it since T15): ?level=1|2|3, saved like the setting.
 const lv = Number(params.get('level'));
 const level = lv === 1 || lv === 2 || lv === 3 ? lv : undefined;
 const app = new App({ version: __APP_VERSION__, dev: import.meta.env.DEV, seed, level });
@@ -39,7 +40,8 @@ const game = new Phaser.Game({
       app.platform.onVisibility = (hidden) => app.setHidden(hidden);
     },
   },
-  scene: [FarmScene],
+  // The farm, and above it the title and the menus (task T15).
+  scene: [FarmScene, UIScene],
 });
 
 // Test hook for the end-to-end tests (read-only use): /?test

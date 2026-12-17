@@ -69,6 +69,8 @@ export class TouchControls {
   }
 
   private down(e: PointerEvent) {
+    // The title and the menus take their own taps (src/render/ui.ts, task T15): no presses, no tap-to-move.
+    if (this.app.screen !== 'play') return;
     const p = this.app.platform.toGame(e);
     if (!p) return;
     const { world, input } = this.app;

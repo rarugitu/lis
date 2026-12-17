@@ -180,8 +180,8 @@ describe('volume settings in lis.settings', () => {
     data[KEY.settings] = JSON.stringify({ level: 2 }); // saved before T13
     expect(store.loadSettings()).toEqual({ ...DEFAULT_SETTINGS, level: 2 });
     data[KEY.settings] = JSON.stringify({ level: 3, music: 3, sfx: 'loud', voice: 0.25 });
-    expect(store.loadSettings()).toEqual({ level: 3, music: 1, sfx: DEFAULT_SETTINGS.sfx, voice: 0.25 });
-    store.saveSettings({ level: 1, music: 0.2, sfx: 0.4, voice: 0.6 });
-    expect(JSON.parse(data[KEY.settings])).toEqual({ level: 1, music: 0.2, sfx: 0.4, voice: 0.6 });
+    expect(store.loadSettings()).toEqual({ ...DEFAULT_SETTINGS, level: 3, music: 1, sfx: DEFAULT_SETTINGS.sfx, voice: 0.25 });
+    store.saveSettings({ ...DEFAULT_SETTINGS, level: 1, music: 0.2, sfx: 0.4, voice: 0.6 });
+    expect(JSON.parse(data[KEY.settings])).toEqual({ ...DEFAULT_SETTINGS, level: 1, music: 0.2, sfx: 0.4, voice: 0.6 });
   });
 });

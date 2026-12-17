@@ -4,16 +4,31 @@
  */
 import { LEVELS, sanitizeProgress, type Level, type Progress } from '../sim/delivery.ts';
 
+/** The parent's language choice (task T15): follow the browser, or always Polish or English. */
+export type Lang = 'auto' | 'pl' | 'en';
+export const LANGS: readonly Lang[] = ['auto', 'pl', 'en'];
+
 export interface Settings {
-  /** Counting level (§6, D9). The parent corner (task T15) will change it; until then `?level=1|2|3`. */
+  /** Counting level (§6, D9), changed in the settings (task T15); `?level=1|2|3` still sets it for development. */
   level: Level;
-  /** Volumes 0–1 for music, sound effects and the farmer's voice (T13; the settings screen comes with T15). */
+  /** Volumes 0–1 for music, sound effects and the farmer's voice (T13, D39). */
   music: number;
   sfx: number;
   voice: number;
+  /** Language of the parent screens and the farmer's voice (task T15). */
+  lang: Lang;
+  /** Soft rumble on a catch (§5). */
+  rumble: boolean;
+  /** Fewer moving things in the menus (task T15, D63); on by default when the system asks for it. */
+  reduceMotion: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { level: 1, music: 0.5, sfx: 0.8, voice: 1 };
+export const DEFAULT_SETTINGS: Settings = { level: 1, music: 0.5, sfx: 0.8, voice: 1, lang: 'auto', rumble: true, reduceMotion: false };
+
+/** The system's "reduce motion" preference, the default for the setting. */
+const systemReducedMotion = () => {
+  try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+};
 
 const volume = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback);
 
@@ -33,9 +48,11 @@ function write(key: string, value: unknown) {
 export const store = {
   loadSettings(): Settings {
     const r = read(KEY.settings) as Partial<Settings> | null;
-    const s = { ...DEFAULT_SETTINGS, ...(r && typeof r === 'object' ? r : {}) };
+    const s = { ...DEFAULT_SETTINGS, reduceMotion: systemReducedMotion(), ...(r && typeof r === 'object' ? r : {}) };
     if (!LEVELS.includes(s.level)) s.level = DEFAULT_SETTINGS.level;
     for (const k of ['music', 'sfx', 'voice'] as const) s[k] = volume(s[k], DEFAULT_SETTINGS[k]);
+    if (!LANGS.includes(s.lang)) s.lang = DEFAULT_SETTINGS.lang;
+    for (const k of ['rumble', 'reduceMotion'] as const) if (typeof s[k] !== 'boolean') s[k] = DEFAULT_SETTINGS[k];
     return s;
   },
   saveSettings(s: Settings) { write(KEY.settings, s); },
