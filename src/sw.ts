@@ -5,7 +5,10 @@
  * - The new version then WAITS (no skipWaiting): it takes over on the next launch, so play is never
  *   interrupted and nobody sees an update prompt.
  * - activate: delete caches of older versions.
- * - fetch: cache first (works fully offline); page navigations get the cached index.html.
+ * - fetch: cache first (works fully offline). A page navigation gets its own cached page (privacy.html) or,
+ *   for any other address (`/?seed=3`, a path that doesn't exist), the cached index.html.
+ * - Nothing else is ever fetched from another origin: Lis has none to fetch from (CLAUDE.md "Privacy"; the CSP in
+ *   index.html blocks it too). The browser itself checks /sw.js for updates on launch (PRD §7, task T16).
  */
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: { url: string; revision: string | null }[] };
 
@@ -41,7 +44,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     if (req.mode === 'navigate') {
-      const page = await cache.match(scopeUrl('index.html'), { ignoreVary: true });
+      const page = await cache.match(req, { ignoreSearch: true, ignoreVary: true }) ?? await cache.match(scopeUrl('index.html'), { ignoreVary: true });
       if (page) return page;
     }
     const hit = await cache.match(req, { ignoreSearch: true, ignoreVary: true });

@@ -44,9 +44,12 @@ export default defineConfig({
         ],
       },
       injectManifest: {
-        // PRD §7: everything needed to play is stored on the first visit, the voice clips too (assets/voice/**, T14).
-        globPatterns: ['**/*.{js,css,html,png,json,webmanifest,m4a}'],
-        globIgnores: ['sw.js'],
+        // PRD §7: everything needed to play is stored on the first visit: the generated art (assets/gen/**, D30), the
+        // voice clips (assets/voice/**, D48) and a font, whichever format it comes in. The manifest's screenshots
+        // are only for install dialogs. `npm run size` (tools/check-size.ts) fails the build if a built file is left
+        // out or the first download passes 10 MB (task T16).
+        globPatterns: ['**/*.{js,css,html,png,json,webmanifest,m4a,woff2,ttf,fnt,xml}'],
+        globIgnores: ['sw.js', 'screenshots/**'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),

@@ -43,7 +43,7 @@ npm run dev          # http://localhost:5173 (?test exposes window.__lis, ?debug
                      #   ?seed=N fixes the random seed, ?level=1|2|3 overrides the counting level setting)
 npm run typecheck
 npm test             # unit tests
-npm run build
+npm run build        # also checks the first download: everything precached, at most 10 MB (npm run size)
 npm run test:e2e     # Playwright against the production build
 npm run test:all     # everything above; run it before opening a PR
 ```

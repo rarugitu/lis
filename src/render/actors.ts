@@ -15,6 +15,7 @@ import { foxAnim, foxShadow, henAnim, sackVariant, type FoxOneShot } from './ani
 import { pickFrame, pointOf, showFrame } from './sheets.ts';
 import { frameIndex, getSpec } from '../assets/spec.ts';
 import { outlineSheet } from './sheets.ts';
+import { calm } from './fx.ts';
 
 /** Outlines of hidden characters draw above every prop, below the board and the HUD (§4 "never lost"). */
 export const D_OUTLINE = 800_000;
@@ -25,7 +26,10 @@ export const HEN_BODY_LIFT = 5;
 /** Small depth offsets that keep the parts of one character in order. */
 const EPS = 0.001;
 
-/** The sack wriggles in short bursts (§3.4.2): this long out of every `SACK_CYCLE` ms, and after a catch. */
+/**
+ * The sack wriggles in short bursts (§3.4.2): this long out of every `SACK_CYCLE` ms, and after a catch. In reduce
+ * motion it keeps still (D66); its size still shows how full it is.
+ */
 const SACK_WRIGGLE = 540;
 const SACK_CYCLE = 2600;
 
@@ -42,7 +46,10 @@ export class FoxView {
   /** What the fox shows now (tests and screenshots). */
   anim = 'idle';
 
+  private readonly scene: Phaser.Scene;
+
   constructor(scene: Phaser.Scene) {
+    this.scene = scene;
     this.shadow = scene.add.image(0, 0, 'shadow-fox', 0).setOrigin(0.5, 0.5);
     this.sack = scene.add.sprite(0, 0, 'fox-sack', 0);
     this.body = scene.add.sprite(0, 0, 'fox', 0);
@@ -76,8 +83,9 @@ export class FoxView {
     this.sack.setVisible(!!variant);
     if (variant) {
       const p = pointOf('fox', pick.anim, fr, 'sack') ?? { x: 0, y: -10 };
-      const hard = now - this.jiggleAt < 400;
-      const wriggle = hard || (now + f.sack * 311) % SACK_CYCLE < SACK_WRIGGLE;
+      const still = calm(this.scene);
+      const hard = !still && now - this.jiggleAt < 400;
+      const wriggle = !still && (hard || (now + f.sack * 311) % SACK_CYCLE < SACK_WRIGGLE);
       showFrame(this.sack, 'fox-sack', pickFrame('fox-sack', wriggle ? 'wriggle' : 'still', now - (hard ? this.jiggleAt : 0), 'S', variant));
       // On its back: behind the fox when it faces down the screen, in front of it when it faces across or away.
       const away = fr.facing === 'S' || fr.facing === 'SE';

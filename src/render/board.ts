@@ -16,11 +16,18 @@ import { facingOf } from '../sim/geom.ts';
 import type { Facing8 } from '../assets/spec.ts';
 import { deliverySackHens, farmerAnim, sackVariant } from './anims.ts';
 import { pickFrame, pointOf, showFrame } from './sheets.ts';
+import { calm } from './fx.ts';
 
 /** World-space overlays: above every character, below the screen HUD. */
 export const D_BOARD = 900_000;
 
 const CELL = 10;
+
+/**
+ * The empty slots of a "too few" blink this long on and this long off: 2 flashes a second, under the 3 that is the
+ * limit for anything flashing (task T16).
+ */
+export const BLINK_MS = 250;
 
 export class BoardView {
   private panel: Phaser.GameObjects.Rectangle;
@@ -83,7 +90,7 @@ export class BoardView {
 
     // The ten-frame: N slots in rows of five. Each shows a dot until the farmer puts a hen on it.
     const back = d?.phase === 'back' ? 1 - d.phaseT / T.sackBackTicks : 1;
-    const blink = slots && d?.phase === 'verdict' && d.outcome.kind === 'too-few' && Math.floor(time / 250) % 2 === 0;
+    const blink = slots && d?.phase === 'verdict' && d.outcome.kind === 'too-few' && Math.floor(time / BLINK_MS) % 2 === 0;
     const gridY = this.y0 + (h - rows * CELL) / 2;
     for (let i = 0; i < this.marks.length; i++) {
       const cx = gridX + (i % 5) * CELL + CELL / 2, cy = gridY + Math.floor(i / 5) * CELL + CELL / 2;
@@ -186,7 +193,8 @@ export class FarmerView {
       const sx = fx + (fox.x - fx) * k, sy = fy + (fox.y - fy) * k;
       const sp = toScreen(sx, sy);
       const variant = sackVariant(sackStage(hens)) ?? 'empty';
-      showFrame(this.sack, 'fox-sack', pickFrame('fox-sack', variant === 'empty' ? 'still' : 'wriggle', now, 'S', variant));
+      // It wriggles while it holds hens; reduce motion keeps it still (D66).
+      showFrame(this.sack, 'fox-sack', pickFrame('fox-sack', variant === 'empty' || calm(this.img.scene) ? 'still' : 'wriggle', now, 'S', variant));
       this.sack.setPosition(Math.round(sp.x), Math.round(sp.y - Math.sin(k * Math.PI) * 10)).setDepth(depthKey(sx, sy));
     }
     // The hen in his hand on its way to the board.

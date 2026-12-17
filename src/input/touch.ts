@@ -57,20 +57,38 @@ export interface TouchLayout {
   pause: Circle;
 }
 
+/** Edges of the screen to keep clear, in game pixels. */
+export interface Insets { top: number; right: number; bottom: number; left: number }
+
+/**
+ * The screen's safe area in game pixels (task T16): on an iPad added to the Home Screen the picture runs under the
+ * status bar and the home indicator (`viewport-fit=cover`), so the controls move in by these. The platform measures
+ * them (`Platform.fit`); all zero in a browser tab and on a desktop.
+ */
+export const safeArea: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** CSS safe-area insets (`env(safe-area-inset-*)`) in game pixels, rounded up: `k` is CSS pixels per game pixel. */
+export function insetsToGame(css: Insets, k: number): Insets {
+  const g = (v: number) => (Number.isFinite(v) && v > 0 && k > 0 ? Math.ceil(v / k - 1e-6) : 0);
+  return { top: g(css.top), right: g(css.right), bottom: g(css.bottom), left: g(css.left) };
+}
+
 /**
  * The wheel under the left thumb, the pounce button under the right one with the two small buttons within reach
- * of it (release to its left, the sack above it), pause out of the way at the top right (§5).
+ * of it (release to its left, the sack above it), pause out of the way at the top right (§5). All of them inside the
+ * safe area (`safe`, task T16).
  */
-export function touchLayout(viewW: number, viewH: number): TouchLayout {
-  const px = viewW - 46, py = viewH - 44;
+export function touchLayout(viewW: number, viewH: number, safe: Insets = safeArea): TouchLayout {
+  const right = viewW - safe.right, bottom = viewH - safe.bottom;
+  const px = right - 46, py = bottom - 44;
   return {
-    wheel: { x: 46, y: viewH - 46, r: 34 },
+    wheel: { x: safe.left + 46, y: bottom - 46, r: 34 },
     buttons: [
       { btn: 'south', x: px, y: py, r: 22 },
       { btn: 'west', x: px - 46, y: py + 20, r: 13 },
       { btn: 'north', x: px + 16, y: py - 48, r: 13 },
     ],
-    pause: { x: viewW - 17, y: 17, r: 11 },
+    pause: { x: right - 17, y: safe.top + 17, r: 11 },
   };
 }
 
