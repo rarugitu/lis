@@ -51,3 +51,18 @@ test('never lost: edge icons for hens off screen, the house while carrying hens 
   await until(page, () => (window as any).__lis.game.scene.getScene('farm').foxHidden === true, null, 5000);
   expect(await lis(page, (l) => l.game.scene.getScene('farm').foxView.outline.visible)).toBe(true);
 });
+
+test('never lost: a hen behind the forest edge shows as an outline, however far from the fox (D72)', async ({ page }) => {
+  await boot(page, '?test&seed=3');
+  // The fox 7 tiles away on open grass; a hen on the spawn row by the bottom forest edge, behind its trees.
+  const id = await lis(page, (l) => {
+    const w = l.app.world;
+    w.fox.x = 24.5; w.fox.y = 38.5;
+    const h = w.hens[0];
+    h.x = 18.5; h.y = 44.5; h.state = 'tired'; h.stateT = 0;
+    return h.id;
+  });
+  await until(page, (hen: number) => (window as any).__lis.game.scene.getScene('farm').hiddenHens.has(hen), id, 5000);
+  expect(await page.evaluate((hen) => (window as any).__lis.game.scene.getScene('farm').henViews.sprites.get(hen).outline.visible, id)).toBe(true);
+  expect(await lis(page, (l) => l.game.scene.getScene('farm').foxHidden)).toBe(false);
+});

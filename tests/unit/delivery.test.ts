@@ -82,6 +82,41 @@ describe('giving the sack (§3.5.1)', () => {
     run(w, 1, { pounce: true });
     expect(w.fox.state).toBe('pounce');
   });
+  it('next to the farmer, on any side, the pounce button gives too (D71)', () => {
+    for (let k = 0; k < 8; k++) {
+      const w = started();
+      const a = (k * Math.PI) / 4;
+      w.fox.x = w.farmer.x + Math.cos(a) * (T.giveRadius - 0.05);
+      w.fox.y = w.farmer.y + Math.sin(a) * (T.giveRadius - 0.05);
+      w.fox.sack = 2;
+      expect(w.canGive()).toBe(true);
+      run(w, 1, { pounce: true });
+      expect(w.fox.state).toBe('give');
+      expect(w.events).toContainEqual({ type: 'give', hens: 2, n: w.task!.n });
+    }
+  });
+  it('on the farm the give zone is the gate spot and the open tiles beside and in front of the farmer (D71)', () => {
+    const w = new World({ seed: 1, hensFree: 0 });
+    const tiles = w.giveTiles();
+    expect(tiles[0]).toEqual(w.map.spots.gate);
+    const f = w.map.spots.farmer;
+    // The run's fence stands behind him, so not all eight; but more than the gate spot, on more than one side.
+    expect(tiles.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(tiles.map((t) => Math.sign(t.x - f.x) + ',' + Math.sign(t.y - f.y))).size).toBe(tiles.length);
+    for (const t of tiles) {
+      expect(w.map.tiles[t.y][t.x].blocked).toBe(false);
+      w.fox.x = t.x + 0.5; w.fox.y = t.y + 0.5; w.fox.sack = 1; w.fox.state = 'idle';
+      run(w, 1);
+      expect(w.canGive()).toBe(true);
+    }
+  });
+  it('a little further from the farmer, off the gate spot, the button pounces', () => {
+    const w = started();
+    w.fox.x = w.farmer.x + T.giveRadius + 0.1; w.fox.y = w.farmer.y; w.fox.sack = 2;
+    expect(w.canGive()).toBe(false);
+    run(w, 1, { pounce: true });
+    expect(w.fox.state).toBe('pounce');
+  });
   it('away from the gate the pounce button pounces', () => {
     const w = started();
     w.fox.sack = 3;

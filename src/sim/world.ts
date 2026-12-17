@@ -5,7 +5,7 @@
  */
 import { T } from './tuning.ts';
 import { Random } from './rng.ts';
-import { parseMap, tileCenter, type FarmMap } from './map.ts';
+import { parseMap, tileCenter, type FarmMap, type TilePos } from './map.ts';
 import { FARM_LAYOUT } from '../data/farm.ts';
 import { moveCircle, screenToGround, type Circle, type Vec } from './geom.ts';
 import { faceFox, foxStep, homingTarget, newFox, pounceAssistTarget, pounceZ, pouncePoint } from './fox.ts';
@@ -208,9 +208,13 @@ export class World implements HenWorld {
     f.x = p.x; f.y = p.y;
   }
 
-  /** Leap `pounce_range` tiles the way the fox faces, bending toward the nearest hen in the assist cone (§3.2.2). */
+  /**
+   * Leap `pounce_range` tiles the way the fox faces, bending toward the nearest hen in the assist cone (§3.2.2). A
+   * hen right next to the fox is grabbed instead, without a leap (D70).
+   */
   private startPounce(dir: Vec | null) {
     const f = this.fox;
+    if (this.grab()) return;
     if (dir) faceFox(f, dir.x, dir.y);
     const target = pounceAssistTarget(f.x, f.y, f.dirX, f.dirY, this.pounceTargets());
     f.pounce = {
@@ -221,6 +225,31 @@ export class World implements HenWorld {
     f.buffered = false;
     f.state = 'pounce'; f.stateT = 0;
     this.emit({ type: 'pounce', x: f.x, y: f.y, henId: f.pounce.henId });
+  }
+
+  /**
+   * Grab the nearest hen within `grabRadius` of the fox, whichever way it faces (D70): it goes straight into the
+   * sack, as after a pounce that caught it. Hidden hens too, like the pounce (§3.3.3). With a full sack nothing is
+   * grabbed, so the pounce runs as before and the hen bounces off it (§3.4.3).
+   */
+  private grab(): boolean {
+    const f = this.fox;
+    if (f.sack >= T.sack_capacity) return false;
+    let hen: Hen | null = null, best = Infinity;
+    for (const h of this.hens) {
+      const d = Math.hypot(h.x - f.x, h.y - f.y);
+      if (d <= T.grabRadius && d < best) { best = d; hen = h; }
+    }
+    if (!hen) return false;
+    faceFox(f, hen.x - f.x, hen.y - f.y);
+    this.removeHen(hen.id);
+    f.sack++;
+    f.buffered = false;
+    f.pounce = null;
+    f.z = 0;
+    f.state = 'catch'; f.stateT = 0;
+    this.emit({ type: 'catch', henId: hen.id, x: hen.x, y: hen.y, sack: f.sack });
+    return true;
   }
 
   /** Where the current pounce lands: on its hen while the hen is still there, else straight ahead. */
@@ -352,11 +381,37 @@ export class World implements HenWorld {
     this.emit({ type: 'task', n });
   }
 
-  /** Is the fox on the gate spot with at least one hen, so the pounce button gives the sack (§3.5.1)? */
+  /**
+   * Is the fox at the farmer with at least one hen, so the pounce button gives the sack (§3.5.1)? On the gate spot,
+   * or anywhere within `giveRadius` of the farmer, from any side (D71).
+   */
   canGive(): boolean {
     const f = this.fox;
     return !this.delivery && !this.evening && !!this.task && f.sack >= 1 && (f.state === 'idle' || f.state === 'run')
-      && Math.hypot(f.x - this.gate.x, f.y - this.gate.y) <= T.gateRadius;
+      && this.inGiveZone(f.x, f.y);
+  }
+
+  /**
+   * The tiles to mark as the give zone on the ground (D71): the gate spot first, then every open tile around the
+   * farmer whose middle is in the zone. The fox can't stand on blocked ones (the run's fence behind him).
+   */
+  giveTiles(): TilePos[] {
+    const out: TilePos[] = [{ ...this.map.spots.gate }];
+    const f = this.map.spots.farmer;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = f.x + dx, y = f.y + dy;
+      if ((dx === 0 && dy === 0) || this.map.tiles[y]?.[x]?.blocked !== false) continue;
+      if (x === this.map.spots.gate.x && y === this.map.spots.gate.y) continue;
+      const c = tileCenter({ x, y });
+      if (this.inGiveZone(c.x, c.y)) out.push({ x, y });
+    }
+    return out;
+  }
+
+  /** Is ground point (x, y) where the sack can be given: the gate spot, or next to the farmer (D71)? */
+  inGiveZone(x: number, y: number): boolean {
+    return Math.hypot(x - this.gate.x, y - this.gate.y) <= T.gateRadius
+      || Math.hypot(x - this.farmer.x, y - this.farmer.y) <= T.giveRadius;
   }
 
   /** Hand over the whole sack (D3); the farmer starts counting. */

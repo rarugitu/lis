@@ -10,6 +10,7 @@ import type Phaser from 'phaser';
 import type { World } from '../sim/world.ts';
 import { T } from '../sim/tuning.ts';
 import { depthKey, toScreen } from './iso.ts';
+import { D_GROUND } from './scenery-plan.ts';
 import { Digits } from './digits.ts';
 import { boardSlots, wrongFeedback, type WrongFeedback } from '../sim/levels.ts';
 import { sackStage } from '../sim/fox.ts';
@@ -225,7 +226,8 @@ export class FarmerView {
  * touch the big button shows the give picture instead (D29), so the bubble has no button.
  */
 export class GateView {
-  private glow: Phaser.GameObjects.Image;
+  /** The glowing give zone (§3.5.1, D71): the gate spot and the open tiles around the farmer. */
+  private glows: Phaser.GameObjects.Image[];
   private bubble: Phaser.GameObjects.Image;
   private button: Phaser.GameObjects.Image;
   private prompts: () => Prompts;
@@ -233,18 +235,21 @@ export class GateView {
   /** The prompt shown (tests): the family, or null when hidden or on touch. */
   shown: { family: string | null } | null = null;
   constructor(scene: Phaser.Scene, world: World, prompts: () => Prompts = () => 'keys') {
-    const g = world.map.spots.gate;
-    const p = toScreen(g.x + 0.5, g.y + 0.5);
     this.prompts = prompts;
     this.scene = scene;
-    this.glow = uiImage(scene, Math.round(p.x), Math.round(p.y), 'ui-gate').setDepth(-999_999);
+    this.glows = world.giveTiles().map((t) => {
+      const p = toScreen(t.x + 0.5, t.y + 0.5);
+      // Above every ground layer (yard, path, …, which hid it at D_GROUND + 1), just under the straw mat decal.
+      return uiImage(scene, Math.round(p.x), Math.round(p.y), 'ui-gate').setDepth(D_GROUND + 49);
+    });
     this.bubble = uiImage(scene, 0, 0, 'ui-give', 'prompt').setDepth(D_BOARD);
     this.button = uiImage(scene, 0, 0, 'ui-prompt', 'keys', 'south').setDepth(D_BOARD + 0.5);
   }
   update(world: World, time: number) {
     const give = world.canGive();
     const hasHens = world.fox.sack > 0 && !world.delivery;
-    this.glow.setAlpha((hasHens ? 0.6 : 0.25) + (hasHens ? 0.35 : 0.1) * Math.sin(time / 220));
+    const alpha = (hasHens ? 0.6 : 0.25) + (hasHens ? 0.35 : 0.1) * Math.sin(time / 220);
+    for (const g of this.glows) g.setAlpha(alpha);
     const f = toScreen(world.fox.x, world.fox.y);
     const family = promptVariant(this.prompts());
     const x = Math.round(f.x), y = Math.round(f.y - 24 - (calm(this.scene) ? 0 : Math.abs(Math.sin(time / 200)) * 3));
