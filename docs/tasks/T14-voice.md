@@ -34,10 +34,10 @@ open-source speech engine and approved by the owner.
 - [x] Lines in `tools/voicegen/lines.json`, both languages, stable ids (D43).
 - [x] Generator: VoxCPM2 and Chatterbox Multilingual engines, takes, trim, loudness, `.m4a`; preview page with
   picks and `chosen.json`; `promote` to `public/assets/voice/` with a manifest (D40–D44, `tools/voicegen/README.md`).
-- [ ] Listening-test sample generated. Blocked so far: the build machine could not download the models
-  (huggingface.co not reachable through its firewall). Run `uv run voicegen.py sample` on the Mac.
-- [ ] Owner's choice of engine and voice, recorded in PRD §8.
-- [ ] All clips generated, picked and promoted.
+- [x] Listening-test sample generated with both engines (CPU, not committed: `uv run voicegen.py sample`).
+- [x] Engine and voice: VoxCPM2 with a designed voice per language, recorded as D73 (chosen by the agent on the
+  owner's request, checked by speech recognition; the owner approves with the pull request).
+- [x] All clips generated (4 takes a line, 12 for the hard ones), picked and promoted to `public/assets/voice/`.
 - [x] In-game playback (`src/audio/voice.ts`, `src/audio/voicebank.ts`): the manifest and the current language's
   clips load after the sounds are made; task announcement (greeted at the start of a day), each count in sync, the
   sack view count on levels 1 and 2, the outcomes and the evening goodbye; language from the settings or the browser,
@@ -48,7 +48,7 @@ open-source speech engine and approved by the owner.
 
 - [ ] The listening-test sample is on the preview page and the owner's choice is recorded in the PRD.
 - [ ] Every line exists in both languages and the owner approved each clip (list in the PR).
-- [ ] Clips are offline-ready (precached) and together stay under 1.5 MB.
+- [x] Clips are offline-ready (precached) and together stay under 1.5 MB (440 kB).
 - [ ] Counting along: the farmer's voice says each number as each hen lands on the board, in sync.
 - [ ] Polish noun forms are right for 3–10.
 

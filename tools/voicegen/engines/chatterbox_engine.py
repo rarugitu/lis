@@ -2,6 +2,7 @@
 # requires-python = ">=3.11,<3.13"
 # dependencies = [
 #   "chatterbox-tts==0.1.7",
+#   "setuptools<81",  # its watermarker (resemble-perth) still imports pkg_resources
 #   "soundfile>=0.12",
 #   "numpy",
 # ]

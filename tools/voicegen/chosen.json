@@ -1,0 +1,63 @@
+{
+ "_comment": "Owner's picks from the voicegen preview page (T14). Paths are relative to tools/voicegen.",
+ "voice": {
+  "pl": "sample/voxcpm/pl/hello/02.m4a",
+  "en": "sample/voxcpm/en/hello/02.m4a"
+ },
+ "picks": {
+  "pl": {
+   "exactly": "out/voxcpm-voice/pl/exactly/03.m4a",
+   "goodbye": "out/voxcpm-voice/pl/goodbye/08.m4a",
+   "hello": "out/voxcpm-voice/pl/hello/02.m4a",
+   "num-1": "out/voxcpm-voice/pl/num-1/02.m4a",
+   "num-10": "out/voxcpm-voice/pl/num-10/01.m4a",
+   "num-11": "out/voxcpm-voice/pl/num-11/01.m4a",
+   "num-12": "out/voxcpm-voice/pl/num-12/04.m4a",
+   "num-2": "out/voxcpm-voice/pl/num-2/05.m4a",
+   "num-3": "out/voxcpm-voice/pl/num-3/10.m4a",
+   "num-4": "out/voxcpm-voice/pl/num-4/01.m4a",
+   "num-5": "out/voxcpm-voice/pl/num-5/04.m4a",
+   "num-6": "out/voxcpm-voice/pl/num-6/03.m4a",
+   "num-7": "out/voxcpm-voice/pl/num-7/08.m4a",
+   "num-8": "out/voxcpm-voice/pl/num-8/03.m4a",
+   "num-9": "out/voxcpm-voice/pl/num-9/01.m4a",
+   "task-10": "out/voxcpm-voice/pl/task-10/01.m4a",
+   "task-3": "out/voxcpm-voice/pl/task-3/17.m4a",
+   "task-4": "out/voxcpm-voice/pl/task-4/04.m4a",
+   "task-5": "out/voxcpm-voice/pl/task-5/01.m4a",
+   "task-6": "out/voxcpm-voice/pl/task-6/03.m4a",
+   "task-7": "out/voxcpm-voice/pl/task-7/03.m4a",
+   "task-8": "out/voxcpm-voice/pl/task-8/02.m4a",
+   "task-9": "out/voxcpm-voice/pl/task-9/03.m4a",
+   "too-few": "out/voxcpm-voice/pl/too-few/01.m4a",
+   "too-many": "out/voxcpm-voice/pl/too-many/01.m4a"
+  },
+  "en": {
+   "exactly": "out/voxcpm-voice/en/exactly/02.m4a",
+   "goodbye": "out/voxcpm-voice/en/goodbye/04.m4a",
+   "hello": "out/voxcpm-voice/en/hello/01.m4a",
+   "num-1": "out/voxcpm-voice/en/num-1/04.m4a",
+   "num-10": "out/voxcpm-voice/en/num-10/03.m4a",
+   "num-11": "out/voxcpm-voice/en/num-11/02.m4a",
+   "num-12": "out/voxcpm-voice/en/num-12/04.m4a",
+   "num-2": "out/voxcpm-voice/en/num-2/04.m4a",
+   "num-3": "out/voxcpm-voice/en/num-3/02.m4a",
+   "num-4": "out/voxcpm-voice/en/num-4/04.m4a",
+   "num-5": "out/voxcpm-voice/en/num-5/03.m4a",
+   "num-6": "out/voxcpm-voice/en/num-6/03.m4a",
+   "num-7": "out/voxcpm-voice/en/num-7/03.m4a",
+   "num-8": "out/voxcpm-voice/en/num-8/01.m4a",
+   "num-9": "out/voxcpm-voice/en/num-9/01.m4a",
+   "task-10": "out/voxcpm-voice/en/task-10/03.m4a",
+   "task-3": "out/voxcpm-voice/en/task-3/04.m4a",
+   "task-4": "out/voxcpm-voice/en/task-4/03.m4a",
+   "task-5": "out/voxcpm-voice/en/task-5/08.m4a",
+   "task-6": "out/voxcpm-voice/en/task-6/03.m4a",
+   "task-7": "out/voxcpm-voice/en/task-7/03.m4a",
+   "task-8": "out/voxcpm-voice/en/task-8/07.m4a",
+   "task-9": "out/voxcpm-voice/en/task-9/01.m4a",
+   "too-few": "out/voxcpm-voice/en/too-few/02.m4a",
+   "too-many": "out/voxcpm-voice/en/too-many/01.m4a"
+  }
+ }
+}

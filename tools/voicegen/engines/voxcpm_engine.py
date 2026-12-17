@@ -2,6 +2,8 @@
 # requires-python = ">=3.11,<3.13"
 # dependencies = [
 #   "voxcpm==2.0.3",
+#   "torch>=2.6,<2.9",  # VoxCPM2 2.0.3 uses torch.jit.script, which newer PyTorch removed
+#   "torchaudio>=2.6,<2.9",
 #   "soundfile>=0.12",
 #   "numpy",
 # ]
@@ -29,11 +31,55 @@ import common  # noqa: E402
 MODEL = "openbmb/VoxCPM2"
 
 
+def _mmap_safetensors(path: str) -> dict:
+    """A safetensors file as tensors backed by a private memory map: nothing is copied into RAM up front."""
+    import json
+    import mmap
+    import struct
+
+    import torch
+
+    dtypes = {"BF16": torch.bfloat16, "F16": torch.float16, "F32": torch.float32, "F64": torch.float64,
+              "I64": torch.int64, "I32": torch.int32, "I16": torch.int16, "I8": torch.int8, "U8": torch.uint8,
+              "BOOL": torch.bool}
+    with open(path, "rb") as f:
+        mm = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_COPY)
+    (n,) = struct.unpack("<Q", mm[:8])
+    header = json.loads(mm[8:8 + n])
+    out = {}
+    for name, info in header.items():
+        if name == "__metadata__":
+            continue
+        start, end = info["data_offsets"]
+        dt = dtypes[info["dtype"]]
+        count = (end - start) // torch.empty((), dtype=dt).element_size()
+        t = torch.frombuffer(mm, dtype=dt, count=count, offset=8 + n + start) if count else torch.empty(0, dtype=dt)
+        out[name] = t.view(info["shape"])
+    return out
+
+
 def load(device: str, params: dict):
+    import torch
     from voxcpm import VoxCPM
 
     # torch.compile only applies on CUDA; the denoiser is only for reference audio from microphones.
-    return VoxCPM.from_pretrained(MODEL, load_denoiser=False, optimize=device.startswith("cuda"), device=device)
+    kwargs = dict(load_denoiser=False, optimize=device.startswith("cuda"), device=device)
+    if device != "cpu":
+        return VoxCPM.from_pretrained(MODEL, **kwargs)
+    # On the CPU it runs in bfloat16 (the checkpoint's dtype). VoxCPM2 builds the 2B model in float32 first (~9 GB)
+    # and reads the whole checkpoint into memory, which an 8 GB machine can't do: build it straight in bfloat16 and
+    # read the checkpoint through a memory map instead, so the peak is about the model's own size (~5 GB).
+    import voxcpm.model.voxcpm2 as vm
+
+    plain = vm.load_file
+    vm.load_file = lambda path, device="cpu": _mmap_safetensors(path) if path.endswith("model.safetensors") else plain(path, device=device)
+    old = torch.get_default_dtype()
+    torch.set_default_dtype(torch.bfloat16)
+    try:
+        return VoxCPM.from_pretrained(MODEL, **kwargs)
+    finally:
+        torch.set_default_dtype(old)
+        vm.load_file = plain
 
 
 def synth(model, item: dict, params: dict):

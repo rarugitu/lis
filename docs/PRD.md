@@ -343,6 +343,7 @@ Lis uses the same stack and approach as Żaba, so its input layer, on-screen con
 | D70 | Grab a hen next to the fox | The pounce button grabs the nearest free hen within 1.2 tiles of the fox (centre to centre), in any direction and hidden ones too: it goes straight into the sack with the catch sound and pause, and no leap. Children press the button beside a hen instead of aiming. Further away the pounce works as before; with a full sack nothing is grabbed, so the pounce runs and the hen bounces off (§3.4.3). (§3.2.2) | 2026-12-17 |
 | D71 | Give from any side of the farmer | The sack can be given on the gate spot or anywhere within 1.5 tiles of the farmer (centre to centre), so from every side he can be reached from, diagonals too, not only from the gate spot on his left. The glow marks the gate spot and every open tile around him, drawn above the ground layers (before, the yard layer covered the gate spot's glow, so only the mat showed); the straw mat stays on the gate spot, and a tap on the farmer still runs to the gate spot. (§3.5.1) | 2026-12-17 |
 | D72 | Outlines for every hidden hen | A hen hidden behind something shows as an outline however far it is from the fox, like the fox itself. With D27's 4-tile limit, a hen behind the forest edge on screen simply vanished while the fox was further away. (§4, D27) | 2026-12-17 |
+| D73 | Engine and voice after the listening test | VoxCPM2. In the sample (3 takes of 8 lines from each engine, checked by speech recognition because the owner asked the agent to finish without a listening session) VoxCPM2 said 19 of 24 takes exactly right and Chatterbox 16; only VoxCPM2 said "lisku" right. The farmer's voice (D42) is VoxCPM2's designed take of "Dzień dobry, lisku!" (Polish) and "Good morning, little fox!" (English), take 02 of each. Every line got 4 takes, and 12 where none was right; the pick per line is the take speech recognition hears exactly, then the one nearest the line's usual length. The owner approves the clips with the pull request and can re-star or re-pick on the preview page. On a CPU the engine builds the model in bfloat16 and reads the checkpoint from a memory map, so it runs in 8 GB. (§7, D14, D42, T14) | 2026-12-17 |
 
 ---
 
@@ -356,7 +357,7 @@ Lis uses the same stack and approach as Żaba, so its input layer, on-screen con
 
 ## 10. Open questions
 
-- [ ] **Listening test** (D14). Generate a few Polish and English test lines with VoxCPM2 and Chatterbox Multilingual; the owner picks the engine and the farmer's voice. Do this before the full set of clips is generated. The tool is ready (`tools/voicegen/`, D40–D44): `uv run voicegen.py sample` makes the sample (five Polish numbers, two Polish phrases, one English phrase, 3 takes each from both engines) and `sample/preview.html` plays it.
+- [x] **Listening test** (D14): done, VoxCPM2 with one designed voice per language (D73).
 
 ---
 
