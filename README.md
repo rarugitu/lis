@@ -20,8 +20,9 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-URL switches: `?test` exposes `window.__lis` for the end-to-end tests, `?padtest` shows what the browser reports
-for each controller and what Lis makes of it.
+URL switches: `?test` exposes `window.__lis` for the end-to-end tests, `?debug` shows tiles, collision, cover and
+spots (and the arrow keys pan the camera), `?padtest` shows what the browser reports for each controller and what Lis
+makes of it.
 
 ## Scripts
 

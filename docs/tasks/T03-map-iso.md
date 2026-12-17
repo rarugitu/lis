@@ -30,11 +30,11 @@ The farm map as data, drawn in 2:1 isometric with placeholder shapes, with a cam
 
 ## Acceptance criteria
 
-- [ ] The farm layout passes `validateMap()`, and a unit test runs it.
-- [ ] Ground → screen → ground round-trips within 0.01 tiles across the map.
-- [ ] Depth order is correct for a box in front of and behind another (unit test on the depth key).
-- [ ] The camera clamps at all four map edges at 480×270 and at the iPad's 4:3 picture.
-- [ ] `?debug` shows the overlay; without it, nothing debug is drawn.
+- [x] The farm layout passes `validateMap()`, and a unit test runs it.
+- [x] Ground → screen → ground round-trips within 0.01 tiles across the map.
+- [x] Depth order is correct for a box in front of and behind another (unit test on the depth key).
+- [x] The camera clamps at all four map edges at 480×270 and at the iPad's 4:3 picture.
+- [x] `?debug` shows the overlay; without it, nothing debug is drawn.
 
 ## Tests
 

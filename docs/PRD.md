@@ -287,6 +287,9 @@ Lis uses the same stack and approach as Żaba, so its input layer, on-screen con
 | D13 | Reference iPad | iPad 10th generation (2022) runs Lis at 60 fps (§7) | 2026-12-17 |
 | D14 | Speech engine | VoxCPM2 (Apache-2.0) with a voice designed from a text description; Chatterbox Multilingual (MIT) as the fallback. The final pick follows a listening test. (§7, Appendix A) | 2026-12-17 |
 | D15 | Who drives the fox | One fox, whoever presses: the last controller or the keyboard to press a button drives it, and a stick pushed well past the dead zone also counts, since a child's first move is often the stick. Stick drift never does. Movement input is a direction of unit length, as the fox has one running speed. (§3.2, §5) | 2026-12-17 |
+| D16 | Hens out of sight | Hens appear on spawn tiles next to the forest edge, each at least 19 tiles from the farmer's spot: beyond the reference iPad's picture when the camera is at the farm. The map has at least 15 of them. (§3.3, §4) | 2026-12-17 |
+| D17 | Camera at the map's edge | The map is a diamond on the screen; the camera stays inside the diamond's bounding rectangle, and the corners outside the diamond show the forest colour. Keeping the whole picture inside the diamond would hide the map's corners. (§4) | 2026-12-17 |
+| D18 | The hens' run | The coop has a small fenced run where returned hens stay (§3.6). The fox can't enter it; the gate spot and the farmer stand outside its fence. (§3.5, §4) | 2026-12-17 |
 
 ---
 

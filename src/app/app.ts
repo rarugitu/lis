@@ -6,6 +6,8 @@ import { TICK_HZ } from '../sim/tuning.ts';
 import { NO_INPUT, type PlayerInput } from '../sim/types.ts';
 import { InputManager } from '../input/input.ts';
 import { Platform } from './platform.ts';
+import { parseMap, type FarmMap } from '../sim/map.ts';
+import { FARM_LAYOUT } from '../data/farm.ts';
 
 /** Longest frame gap the simulation catches up on; after a longer pause it just carries on. */
 const MAX_FRAME_MS = 250;
@@ -13,6 +15,8 @@ const MAX_FRAME_MS = 250;
 export class App {
   readonly platform = new Platform();
   readonly input: InputManager;
+  /** The farm (PRD §4). The world (task T04) will own it. */
+  readonly map: FarmMap = parseMap(FARM_LAYOUT);
   readonly version: string;
   readonly dev: boolean;
   hidden = false;

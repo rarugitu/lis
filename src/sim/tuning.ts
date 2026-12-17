@@ -10,4 +10,10 @@ export const T = {
   /** The smallest picture in game pixels; it is scaled up by whole numbers and always fits on the screen. */
   viewW: 480,
   viewH: 270,
+
+  // ---- Map checks (task T03) ----
+  /** Hen spawn tiles lie at least this many tiles from the farmer's spot, out of sight of the farm (D16). */
+  henSpawnMinDistance: 19,
+  /** At least this many hen spawn tiles (more than `hens_free`, §3.7). */
+  henSpawnsMin: 15,
 } as const;
