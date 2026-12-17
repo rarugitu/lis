@@ -4,6 +4,7 @@
  * a hen near it) is hidden behind something and needs an outline. Screen values are world pixels (src/render/iso.ts)
  * unless they say "view" (pixels of the picture, 0..viewW, 0..viewH).
  */
+import { POINTER_DIRS } from '../assets/spec.ts';
 import { T } from '../sim/tuning.ts';
 import type { FarmMap, Tile } from '../sim/map.ts';
 import { toGround, toScreen, type Point } from './iso.ts';
@@ -149,3 +150,9 @@ export function coveredAt(map: FarmMap, x: number, y: number, lift: number, heig
 
 /** The fox's or a hen's body is hidden when the middle of its body is covered (it then shows as an outline, §4). */
 export const hiddenBehind = (map: FarmMap, x: number, y: number, bodyLift: number, heightOf: (t: Tile) => number) => coveredAt(map, x, y, bodyLift, heightOf);
+
+/** The edge pointer's variant for an angle on the screen (radians, 0 = right, clockwise): 8 drawn directions. */
+export function pointerVariant(kind: 'hen' | 'house', angle: number): string {
+  const i = ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
+  return `${kind}-${POINTER_DIRS[i]}`;
+}

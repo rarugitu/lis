@@ -36,17 +36,23 @@ export default defineConfig({
         theme_color: '#2f5a2a',
         categories: ['games', 'kids'],
         lang: 'en',
-        // Placeholder icons (tools/placeholder-icons.ts); the final ones come with the UI art (task T12).
+        // The fox face from the art generator (tools/artgen/assets/ui-appicon.ts, D58); the maskable one keeps it
+        // inside the middle 80 % on grass.
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        // Wide screenshots for the install dialog (D58), captured by `npm run screenshots`.
+        screenshots: [
+          { src: '/screenshots/farm-wide.png', sizes: '1920x1080', type: 'image/png', form_factor: 'wide', label: 'The fox brings the farmer exactly the hens he asks for' },
+          { src: '/screenshots/sack-wide.png', sizes: '1920x1080', type: 'image/png', form_factor: 'wide', label: 'Counting the hens in the sack' },
+        ],
       },
       injectManifest: {
         // PRD §7: everything needed to play is stored on the first visit, the voice clips too (assets/voice/**, T14).
         globPatterns: ['**/*.{js,css,html,png,json,webmanifest,m4a}'],
-        globIgnores: ['sw.js'],
+        globIgnores: ['screenshots/**', 'sw.js'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),

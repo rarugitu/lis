@@ -9,6 +9,7 @@
     "assets": "node tools/artgen/main.ts",
     "assets:check": "node tools/artgen/main.ts --check",
     "assets:watch": "node --watch-path=tools/artgen --watch-path=art/palette.json --watch-path=src/assets tools/artgen/main.ts",
+    "screenshots": "node tools/screenshots.ts",
     "dev": "vite",
     "build": "npm run assets && vite build",
     "preview": "vite preview",

@@ -263,7 +263,7 @@ export const ALPHABET = 'AĄBCĆDEĘFGHIJKLŁMNŃOÓPQRSŚTUVWXYZŹŻ';
 export const APP_ICONS = [
   { file: 'icon-192.png', size: 192, scale: 6 },
   { file: 'icon-512.png', size: 512, scale: 16 },
-  { file: 'icon-maskable-512.png', size: 512, scale: 11, background: true },
+  { file: 'icon-maskable-512.png', size: 512, scale: 10, background: true },
   { file: 'apple-touch-icon.png', size: 180, scale: 5, background: true },
   { file: 'favicon-32.png', size: 32, scale: 1 },
   { file: 'favicon-16.png', size: 16, scale: 1, simplified: true },

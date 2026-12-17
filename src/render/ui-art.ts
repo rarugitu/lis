@@ -8,7 +8,7 @@
  * `font` and `font.json` (src/render/text.ts). Frames of a sheet are numbered row by row (AT-07); use `uiFrame`.
  */
 import type Phaser from 'phaser';
-import { POINTER_DIRS, UI_ICONS, frameIndex, getSpec, type PromptFamily, type UiIcon } from '../assets/spec.ts';
+import { UI_ICONS, frameIndex, getSpec, type PromptFamily, type UiIcon } from '../assets/spec.ts';
 import type { Prompts } from '../input/input.ts';
 import { ASSET_BASE } from './scenery.ts';
 import { FONT_KEY, preloadFont, registerFont } from './text.ts';
@@ -120,8 +120,4 @@ export function promptFrame(family: PromptFamily, button: 'south' | 'east' | 'we
   return uiFrame('ui-prompt', family, button);
 }
 
-/** The edge pointer's variant for an angle on the screen (radians, 0 = right, clockwise): 8 drawn directions. */
-export function pointerVariant(kind: 'hen' | 'house', angle: number): string {
-  const i = ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
-  return `${kind}-${POINTER_DIRS[i]}`;
-}
+export { pointerVariant } from './neverlost.ts';

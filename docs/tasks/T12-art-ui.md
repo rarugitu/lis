@@ -28,10 +28,10 @@ pixel font for parent screens and the app icons.
 
 ## Acceptance criteria
 
-- [ ] Every UI element from T08 and T09 is drawn with generated art.
-- [ ] The font renders every Polish letter; a test renders the full alphabet in both cases.
-- [ ] Prompts match the connected controller family.
-- [ ] The manifest uses the new icons; the maskable icon keeps the fox inside the safe zone.
+- [x] Every UI element from T08 and T09 is drawn with generated art.
+- [x] The font renders every Polish letter; a test renders the full alphabet in both cases.
+- [x] Prompts match the connected controller family.
+- [x] The manifest uses the new icons; the maskable icon keeps the fox inside the safe zone.
 
 ## Tests
 
