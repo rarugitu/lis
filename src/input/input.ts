@@ -368,6 +368,9 @@ export class InputManager {
     this.keysPressed.clear();
   }
 
+  /** Was any key at all pressed this frame (the title's "any button", task T15)? */
+  get anyKeyPressed(): boolean { return this.keysPressed.size > 0; }
+
   /** Was this key pressed this frame (KeyboardEvent.code)? */
   keyPressed(code: string): boolean { return this.keysPressed.has(code); }
 

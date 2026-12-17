@@ -35,11 +35,11 @@ all usable with a controller, the keyboard, the mouse and touch.
 
 ## Acceptance criteria
 
-- [ ] Every screen works with a DualSense alone, the keyboard alone, the mouse, and touch alone.
-- [ ] Settings open only after a 3 s hold; letting go early does nothing.
-- [ ] Changing the counting level takes effect from the next task (current task keeps its N).
-- [ ] Language auto-detects Polish and can be switched; all parent text exists in both languages (test).
-- [ ] No link leaves the game.
+- [x] Every screen works with a DualSense alone, the keyboard alone, the mouse, and touch alone.
+- [x] Settings open only after a 3 s hold; letting go early does nothing.
+- [x] Changing the counting level takes effect from the next task (current task keeps its N).
+- [x] Language auto-detects Polish and can be switched; all parent text exists in both languages (test).
+- [x] No link leaves the game.
 
 ## Tests
 
