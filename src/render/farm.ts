@@ -10,6 +10,7 @@ import { tileCenter, type FarmMap } from '../sim/map.ts';
 import { FollowCamera } from './camera.ts';
 import { depthKey, mapBounds, toGround, toScreen, type Bounds, type Point } from './iso.ts';
 import { BOXES, GROUND_COLORS, makePlaceholderTextures } from './placeholders.ts';
+import { drawScenery, preloadScenery } from './scenery.ts';
 
 /** Ground tiles sit below everything; the debug overlay above everything. */
 export const D_GROUND = -1_000_000;
@@ -33,12 +34,14 @@ export class FarmScene extends Phaser.Scene {
   get app(): App { return this.registry.get('app') as App; }
   get map(): FarmMap { return this.app.map; }
 
+  preload() { preloadScenery(this); }
+
   create() {
     this.cameras.main.setBackgroundColor(GROUND_COLORS.forest[0]);
     makePlaceholderTextures(this);
     this.bounds = mapBounds(this.map.cols, this.map.rows);
-    this.buildGround();
-    this.buildProps();
+    // Generated art (T10, src/render/scenery.ts); the placeholder shapes stay as the fallback without it.
+    if (!drawScenery(this, this.map)) { this.buildGround(); this.buildProps(); }
     if (new URLSearchParams(location.search).has('debug')) this.buildDebug();
     const start = tileCenter(this.map.spots.start);
     this.target = toScreen(start.x, start.y);

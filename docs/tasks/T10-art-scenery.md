@@ -39,11 +39,11 @@ in T12.
 
 ## Acceptance criteria
 
-- [ ] The PRD appendix and `src/assets/spec.ts` agree (a test checks the generated sheets against the spec).
-- [ ] `npm run assets` twice gives byte-identical files; `npm run assets:check` passes in CI.
-- [ ] Every scenery pixel is a palette colour; validation fails the build otherwise.
-- [ ] The farm map from T03 is drawn entirely from generated art, with correct depth around every prop.
-- [ ] The gallery page shows every scenery asset; PR includes a screenshot of the farm.
+- [x] The PRD appendix and `src/assets/spec.ts` agree (a test checks the generated sheets against the spec).
+- [x] `npm run assets` twice gives byte-identical files; `npm run assets:check` passes in CI.
+- [x] Every scenery pixel is a palette colour; validation fails the build otherwise.
+- [x] The farm map from T03 is drawn entirely from generated art, with correct depth around every prop.
+- [x] The gallery page shows every scenery asset; PR includes a screenshot of the farm.
 
 ## Tests
 
