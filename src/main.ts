@@ -15,7 +15,8 @@ const lv = Number(params.get('level'));
 const level = lv === 1 || lv === 2 || lv === 3 ? lv : undefined;
 const app = new App({ version: __APP_VERSION__, dev: import.meta.env.DEV, seed, level });
 // Generate every sound in small slices while the game starts (T13, D39); it plays after the first gesture.
-void app.audio.init().catch((e) => console.warn('audio init failed', e));
+// Then the farmer's voice clips of the current language (T14); the game never waits for them.
+void app.audio.init().then(() => app.updateVoiceLanguage()).catch((e) => console.warn('audio init failed', e));
 
 const game = new Phaser.Game({
   type: Phaser.WEBGL,

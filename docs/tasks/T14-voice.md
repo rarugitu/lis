@@ -38,7 +38,11 @@ open-source speech engine and approved by the owner.
   (huggingface.co not reachable through its firewall). Run `uv run voicegen.py sample` on the Mac.
 - [ ] Owner's choice of engine and voice, recorded in PRD §8.
 - [ ] All clips generated, picked and promoted.
-- [ ] In-game playback (`src/audio/`), after the game's events exist (T07, T08).
+- [x] In-game playback (`src/audio/voice.ts`, `src/audio/voicebank.ts`): the manifest and the current language's
+  clips load after the sounds are made; task announcement (greeted at the start of a day), each count in sync, the
+  sack view count on levels 1 and 2, the outcomes and the evening goodbye; language from the settings or the browser,
+  `App.updateVoiceLanguage()` reloads it; clips precached by the service worker (D45–D48). Tested with a fake manifest
+  (unit) and a fixture served to the browser (e2e); a unit test checks the real manifest once clips are promoted.
 
 ## Acceptance criteria
 
