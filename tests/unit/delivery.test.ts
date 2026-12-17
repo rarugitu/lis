@@ -216,11 +216,11 @@ describe('saving (§3.6.4)', () => {
     expect(w.evening?.eggs).toHaveLength(5);
   });
   it('settings: the counting level, default 1', () => {
-    expect(store.loadSettings()).toEqual({ level: 1 });
-    store.saveSettings({ level: 3 });
-    expect(store.loadSettings()).toEqual({ level: 3 });
+    expect(store.loadSettings().level).toBe(1);
+    store.saveSettings({ ...store.loadSettings(), level: 3 });
+    expect(store.loadSettings().level).toBe(3);
     mem.set(KEY.settings, '{"level":7}');
-    expect(store.loadSettings()).toEqual({ level: 1 });
+    expect(store.loadSettings().level).toBe(1);
   });
   it('broken saves fall back to a fresh start', () => {
     mem.set(KEY.progress, '{not json');

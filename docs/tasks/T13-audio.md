@@ -27,10 +27,12 @@ sounds (§6).
 
 ## Acceptance criteria
 
-- [ ] Every sim event listed above plays its sound; no event is silent.
+- [x] Every sim event listed above plays its sound; no event is silent.
 - [ ] Generation finishes within 1.5 s on the reference Mac and within 3 s on the iPad 10th gen (measure and report).
-- [ ] No sound is harsh or loud; the limiter test from Żaba passes.
-- [ ] The preview page plays every effect and track.
+  Measured in the Linux development sandbox: 0.50 s in Node (cold), 0.46 s in headless Chromium. Still to measure on
+  the reference Mac and the iPad 10th gen (open `/art/preview/sounds.html`, which shows the browser time).
+- [x] No sound is harsh or loud; the limiter test from Żaba passes.
+- [x] The preview page plays every effect and track.
 
 ## Tests
 

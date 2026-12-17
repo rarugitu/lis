@@ -7,9 +7,15 @@ import { LEVELS, sanitizeProgress, type Level, type Progress } from '../sim/deli
 export interface Settings {
   /** Counting level (§6, D9). The parent corner (task T15) will change it; until then `?level=1|2|3`. */
   level: Level;
+  /** Volumes 0–1 for music, sound effects and the farmer's voice (T13; the settings screen comes with T15). */
+  music: number;
+  sfx: number;
+  voice: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { level: 1 };
+export const DEFAULT_SETTINGS: Settings = { level: 1, music: 0.5, sfx: 0.8, voice: 1 };
+
+const volume = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback);
 
 /** The local storage keys. */
 export const KEY = { settings: 'lis.settings', progress: 'lis.progress' } as const;
@@ -29,6 +35,7 @@ export const store = {
     const r = read(KEY.settings) as Partial<Settings> | null;
     const s = { ...DEFAULT_SETTINGS, ...(r && typeof r === 'object' ? r : {}) };
     if (!LEVELS.includes(s.level)) s.level = DEFAULT_SETTINGS.level;
+    for (const k of ['music', 'sfx', 'voice'] as const) s[k] = volume(s[k], DEFAULT_SETTINGS[k]);
     return s;
   },
   saveSettings(s: Settings) { write(KEY.settings, s); },

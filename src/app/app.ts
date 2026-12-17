@@ -9,6 +9,8 @@ import { Platform } from './platform.ts';
 import { World } from '../sim/world.ts';
 import type { Level } from '../sim/delivery.ts';
 import { store, type Settings } from './storage.ts';
+import { AudioEngine } from '../audio/engine.ts';
+import { SoundDirector } from '../audio/director.ts';
 
 /** Longest frame gap the simulation catches up on; after a longer pause it just carries on. */
 const MAX_FRAME_MS = 250;
@@ -20,6 +22,10 @@ export class App {
   readonly world: World;
   /** Parent settings (§3.6.4), saved on the device. */
   readonly settings: Settings;
+  /** Synthesized music and effects, and the voice clips (T13, T14). `main.ts` starts generating them. */
+  readonly audio = new AudioEngine();
+  /** Which sound plays when, from the world's events and state (T13). */
+  private readonly sound = new SoundDirector(this.audio);
   readonly version: string;
   readonly dev: boolean;
   hidden = false;
@@ -40,6 +46,16 @@ export class App {
     this.settings = store.loadSettings();
     if (opts.level && opts.level !== this.settings.level) { this.settings.level = opts.level; store.saveSettings(this.settings); }
     this.world = new World({ seed: opts.seed ?? (Date.now() >>> 0), level: this.settings.level, progress: store.loadProgress() });
+    this.audio.setSettings(this.settings);
+    // Chromium counts a controller press as a gesture only inside the game's own polling: unlock the sound there.
+    this.input.onGesture = () => { void this.audio.resume(); };
+  }
+
+  /** Change the music, effects or voice volume (0–1) and save it (the settings screen comes with T15). */
+  setVolumes(v: Partial<Pick<Settings, 'music' | 'sfx' | 'voice'>>) {
+    Object.assign(this.settings, v);
+    store.saveSettings(this.settings);
+    this.audio.setSettings(this.settings);
   }
 
   /** Change the counting level (§6) and save it. */
@@ -70,6 +86,7 @@ export class App {
     this.lastInput = input;
     for (const k of ['pounce', 'release', 'sack', 'back', 'pause', 'any'] as const) if (input[k]) this.inputSeen[k]++;
     this.world.tick(input);
+    this.sound.step(this.world);
     for (const e of this.world.events) {
       this.pending.push(e);
       if (e.type === 'catch') this.input.rumble('catch'); // soft rumble on a catch (§5)
@@ -88,6 +105,7 @@ export class App {
 
   setHidden(hidden: boolean) {
     this.hidden = hidden;
+    this.audio.setHidden(hidden);
     if (hidden) this.input.clearPresses();
   }
 }
