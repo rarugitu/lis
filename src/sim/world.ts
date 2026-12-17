@@ -208,10 +208,14 @@ export class World implements HenWorld {
     f.x = p.x; f.y = p.y;
   }
 
-  /** Leap `pounce_range` tiles the way the fox faces, bending toward the nearest hen in the assist cone (§3.2.2). */
+  /**
+   * The pounce button: a hen within `grabRadius` is grabbed at once, without a leap (D70). Otherwise leap
+   * `pounce_range` tiles the way the fox faces, bending toward the nearest hen in the assist cone (§3.2.2).
+   */
   private startPounce(dir: Vec | null) {
     const f = this.fox;
     if (dir) faceFox(f, dir.x, dir.y);
+    if (this.grab()) return;
     const target = pounceAssistTarget(f.x, f.y, f.dirX, f.dirY, this.pounceTargets());
     f.pounce = {
       fromX: f.x, fromY: f.y,
@@ -253,16 +257,38 @@ export class World implements HenWorld {
     else { f.state = result === 'caught' ? 'catch' : 'shake'; f.stateT = 0; }
   }
 
+  /** Grab the nearest hen within `grabRadius` without leaping (D70). False, and nothing happens, when there's none. */
+  private grab(): boolean {
+    const f = this.fox;
+    const near = this.nearestHen(null, T.grabRadius);
+    if (!near) return false;
+    faceFox(f, near.x - f.x, near.y - f.y);
+    const result = this.catchHen(near);
+    f.pounce = null; f.buffered = false; f.z = 0;
+    f.state = result === 'caught' ? 'catch' : 'shake'; f.stateT = 0;
+    return true;
+  }
+
+  /** The hen `aimedAt` if it is within `radius` of the fox, else the nearest hen that is (hidden ones too, §3.3.3). */
+  private nearestHen(aimedAt: number | null, radius: number): Hen | undefined {
+    const f = this.fox;
+    const inReach = this.hens.filter((h) => Math.hypot(h.x - f.x, h.y - f.y) <= radius);
+    return inReach.find((h) => h.id === aimedAt)
+      ?? inReach.sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
+  }
+
   /**
    * A pounce landed: it catches the hen it was aimed at if that hen is within `catchRadius`, else the nearest hen
-   * that is (hidden ones too, §3.3.3). A full sack leaves the hen free: it bounces off (§3.4.3).
+   * that is (hidden ones too, §3.3.3).
    */
   private landPounce(aimedAt: number | null): 'caught' | 'full' | 'miss' {
+    const hen = this.nearestHen(aimedAt, T.catchRadius);
+    return hen ? this.catchHen(hen) : 'miss';
+  }
+
+  /** Put a hen in the sack. A full sack leaves the hen free: it bounces off (§3.4.3). */
+  private catchHen(hen: Hen): 'caught' | 'full' {
     const f = this.fox;
-    const inReach = this.hens.filter((h) => Math.hypot(h.x - f.x, h.y - f.y) <= T.catchRadius);
-    const hen = inReach.find((h) => h.id === aimedAt)
-      ?? inReach.sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
-    if (!hen) return 'miss';
     if (f.sack >= T.sack_capacity) {
       henFlee(this, hen, 'released');
       this.emit({ type: 'sack-full', henId: hen.id, x: hen.x, y: hen.y });
@@ -352,11 +378,15 @@ export class World implements HenWorld {
     this.emit({ type: 'task', n });
   }
 
-  /** Is the fox on the gate spot with at least one hen, so the pounce button gives the sack (§3.5.1)? */
+  /**
+   * Is the fox at the farmer with at least one hen, so the pounce button gives the sack (§3.5.1)? On the gate spot,
+   * or next to the farmer on any side (D71).
+   */
   canGive(): boolean {
     const f = this.fox;
     return !this.delivery && !this.evening && !!this.task && f.sack >= 1 && (f.state === 'idle' || f.state === 'run')
-      && Math.hypot(f.x - this.gate.x, f.y - this.gate.y) <= T.gateRadius;
+      && (Math.hypot(f.x - this.gate.x, f.y - this.gate.y) <= T.gateRadius
+        || Math.hypot(f.x - this.farmer.x, f.y - this.farmer.y) <= T.giveRadius);
   }
 
   /** Hand over the whole sack (D3); the farmer starts counting. */

@@ -100,6 +100,8 @@ export const T = {
   // ---- Catching and the sack (§3.2.2, §3.4, task T06) ----
   /** A pounce catches a hen whose centre is this close to where the fox lands ("on or next to", task T06). */
   catchRadius: 0.75,
+  /** The pounce button grabs a hen this close to the fox (centre to centre) at once, without a leap (D70). */
+  grabRadius: 1,
   /** The short pause after a catch while the hen goes into the sack. */
   catchTicks: s(0.25),
   /** A released hen appears this far behind the fox, tiles. */
@@ -110,6 +112,8 @@ export const T = {
   // ---- Tasks, delivery and the day (§3.1, §3.5, §3.6, task T07) ----
   /** Standing this close to the middle of the gate tile counts as standing on the gate spot (§3.5.1). */
   gateRadius: 0.7,
+  /** Standing this close to the farmer (centre to centre), on any side, also gives the sack (D71). */
+  giveRadius: 1.6,
   /** The farmer is a solid circle at his spot. */
   farmerRadius: 0.35,
   /** After the last hen is counted, the farmer pauses this long before saying how it went. */
@@ -130,8 +134,6 @@ export const T = {
   levelUpStreak: 3,
   /** Edge icons point at this many of the nearest free hens off screen (§4). */
   edgeHens: 3,
-  /** Hens this close to the fox get an outline too when something hides them (§4), tiles. */
-  outlineHenRange: 4,
 
   // ---- Tap-to-move (§5, D8, task T09) ----
   /** A tap this close to a hen (tiles, measured at its feet) chases it: generous, small fingers miss. */

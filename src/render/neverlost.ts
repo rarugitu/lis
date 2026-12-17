@@ -1,7 +1,7 @@
 /**
  * "Never lost" (PRD §4, task T08) as plain functions of the picture, with no Phaser so they can be unit-tested:
  * which free hens get an icon at the screen edge and where it sits, when the house icon shows, and when the fox (or
- * a hen near it) is hidden behind something and needs an outline. Screen values are world pixels (src/render/iso.ts)
+ * a hen) is hidden behind something and needs an outline. Screen values are world pixels (src/render/iso.ts)
  * unless they say "view" (pixels of the picture, 0..viewW, 0..viewH).
  */
 import { POINTER_DIRS } from '../assets/spec.ts';

@@ -19,7 +19,6 @@ import { TouchControls } from './touch.ts';
 import { touchRects } from '../input/touch.ts';
 import { FOX_BODY_LIFT, FoxView, HEN_BODY_LIFT, HenViews } from './actors.ts';
 import { hiddenBehind } from './neverlost.ts';
-import { T } from '../sim/tuning.ts';
 import type { Tile } from '../sim/map.ts';
 import { Hud } from './hud.ts';
 import { BoardView, CoopView, D_BOARD, FarmerView, GateView } from './board.ts';
@@ -52,7 +51,7 @@ export class FarmScene extends Phaser.Scene {
   private farmer!: FarmerView;
   gate!: GateView;
   private coop!: CoopView;
-  /** Is the fox hidden behind a prop (it shows as an outline, §4)? And which hens near it are. */
+  /** Is the fox hidden behind a prop (it shows as an outline, §4)? And which hens are. */
   foxHidden = false;
   readonly hiddenHens = new Set<number>();
   private fx!: Effects;
@@ -154,11 +153,11 @@ export class FarmScene extends Phaser.Scene {
     this.app.frame(time, delta);
     for (const e of this.app.takeEvents()) this.onEvent(e, time);
     const { fox } = this.world;
-    // Never lost (§4): the fox, and hens near it, show as outlines when a prop in front hides them.
+    // Never lost (§4): the fox and the hens show as outlines when a prop in front hides them (D72).
     this.foxHidden = hiddenBehind(this.map, fox.x, fox.y, FOX_BODY_LIFT + fox.z * 16, propHeight);
     this.hiddenHens.clear();
     for (const h of this.world.hens) {
-      if (Math.hypot(h.x - fox.x, h.y - fox.y) <= T.outlineHenRange && hiddenBehind(this.map, h.x, h.y, HEN_BODY_LIFT, propHeight)) this.hiddenHens.add(h.id);
+      if (hiddenBehind(this.map, h.x, h.y, HEN_BODY_LIFT, propHeight)) this.hiddenHens.add(h.id);
     }
     this.foxView.update(this.world, time, this.foxHidden);
     this.henViews.update(this.world.hens, time, this.hiddenHens);

@@ -20,6 +20,7 @@ import { deliverySackHens, farmerAnim, sackVariant } from './anims.ts';
 import { pickFrame, pointOf, showFrame } from './sheets.ts';
 import { panel, promptFrame, promptVariant, setUi, sizePanel, uiFrame, uiImage } from './ui-art.ts';
 import { calm } from './fx.ts';
+import { D_DECAL } from './scenery-plan.ts';
 
 /** World-space overlays: above every character, below the screen HUD. */
 export const D_BOARD = 900_000;
@@ -220,12 +221,13 @@ export class FarmerView {
 }
 
 /**
- * The gate spot glows (§3.5.1); on it with hens, a give bubble bobs over the fox: the sack going to the farmer and,
+ * The gate spot and the open tiles beside the farmer glow, since the sack can be given on any side of him (§3.5.1,
+ * D71); on it with hens, a give bubble bobs over the fox: the sack going to the farmer and,
  * with a controller or the keyboard, the button that gives it in that controller's own shapes or letters (§5). On
  * touch the big button shows the give picture instead (D29), so the bubble has no button.
  */
 export class GateView {
-  private glow: Phaser.GameObjects.Image;
+  private glows: Phaser.GameObjects.Image[] = [];
   private bubble: Phaser.GameObjects.Image;
   private button: Phaser.GameObjects.Image;
   private prompts: () => Prompts;
@@ -233,18 +235,27 @@ export class GateView {
   /** The prompt shown (tests): the family, or null when hidden or on touch. */
   shown: { family: string | null } | null = null;
   constructor(scene: Phaser.Scene, world: World, prompts: () => Prompts = () => 'keys') {
-    const g = world.map.spots.gate;
-    const p = toScreen(g.x + 0.5, g.y + 0.5);
+    const { gate, farmer } = world.map.spots;
+    const tiles = [gate];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const t = { x: farmer.x + dx, y: farmer.y + dy };
+      const tile = world.map.tiles[t.y]?.[t.x];
+      if (tile && !tile.blocked && (t.x !== gate.x || t.y !== gate.y)) tiles.push(t);
+    }
     this.prompts = prompts;
     this.scene = scene;
-    this.glow = uiImage(scene, Math.round(p.x), Math.round(p.y), 'ui-gate').setDepth(-999_999);
+    for (const t of tiles) {
+      const p = toScreen(t.x + 0.5, t.y + 0.5);
+      this.glows.push(uiImage(scene, Math.round(p.x), Math.round(p.y), 'ui-gate').setDepth(D_DECAL - 1)); // above the ground layers, under the mat
+    }
     this.bubble = uiImage(scene, 0, 0, 'ui-give', 'prompt').setDepth(D_BOARD);
     this.button = uiImage(scene, 0, 0, 'ui-prompt', 'keys', 'south').setDepth(D_BOARD + 0.5);
   }
   update(world: World, time: number) {
     const give = world.canGive();
     const hasHens = world.fox.sack > 0 && !world.delivery;
-    this.glow.setAlpha((hasHens ? 0.6 : 0.25) + (hasHens ? 0.35 : 0.1) * Math.sin(time / 220));
+    const alpha = (hasHens ? 0.6 : 0.25) + (hasHens ? 0.35 : 0.1) * Math.sin(time / 220);
+    for (const g of this.glows) g.setAlpha(alpha);
     const f = toScreen(world.fox.x, world.fox.y);
     const family = promptVariant(this.prompts());
     const x = Math.round(f.x), y = Math.round(f.y - 24 - (calm(this.scene) ? 0 : Math.abs(Math.sin(time / 200)) * 3));

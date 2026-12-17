@@ -70,6 +70,19 @@ describe('giving the sack (§3.5.1)', () => {
     expect(w.events).toContainEqual({ type: 'give', hens: 2, n: w.task!.n });
     expect(w.events.some((e) => e.type === 'pounce')).toBe(false);
   });
+  it('next to the farmer on any side the pounce button gives too, not only on the gate spot (D71)', () => {
+    for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 0]]) {
+      const w = started();
+      w.fox.x = w.farmer.x + dx; w.fox.y = w.farmer.y + dy; w.fox.sack = 2;
+      expect(w.canGive()).toBe(true);
+      run(w, 1, { pounce: true });
+      expect(w.fox.state).toBe('give');
+      expect(w.events).toContainEqual({ type: 'give', hens: 2, n: w.task!.n });
+    }
+    const w = started();
+    w.fox.x = w.farmer.x + T.giveRadius + 0.3; w.fox.y = w.farmer.y; w.fox.sack = 2;
+    expect(w.canGive()).toBe(false);
+  });
   it('walking past the gate never delivers; an empty sack never gives', () => {
     const w = started();
     w.fox.x = w.gate.x - 3; w.fox.y = w.gate.y + 0.2; w.fox.sack = 3;

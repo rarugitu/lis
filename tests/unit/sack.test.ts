@@ -22,7 +22,9 @@ describe('catching (§3.2.2, §3.3.4)', () => {
       const h = w.addHen(f.x + Math.cos(a + off) * d, f.y + Math.sin(a + off) * d, rnd.pick(states));
       h.stateT = rnd.int(0, 60);
       run(w, 1, { pounce: true });
-      expect(f.pounce?.henId).toBe(h.id);
+      // A hen within reach is grabbed without a leap (D70); any other is the pounce's target.
+      if (d <= T.grabRadius) expect(f.state).toBe('catch');
+      else expect(f.pounce?.henId).toBe(h.id);
       run(w, T.pounceTicks);
       if (f.sack === 1) caught++;
     }
@@ -40,6 +42,39 @@ describe('catching (§3.2.2, §3.3.4)', () => {
     expect(w.fox.state).toBe('catch');
     run(w, T.catchTicks);
     expect(w.fox.state).toBe('idle');
+  });
+  it('the pounce button grabs a hen right next to the fox at once, on any side, without a leap (D70)', () => {
+    for (const [dx, dy] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0.5, -0.6]]) {
+      const w = roomWorld();
+      const f = w.fox;
+      faceFox(f, 1, 0);
+      const h = w.addHen(f.x + dx, f.y + dy, 'peck');
+      run(w, 1, { pounce: true });
+      expect(f.sack).toBe(1);
+      expect(w.hen(h.id)).toBeUndefined();
+      expect(f.state).toBe('catch');
+      expect(f.pounce).toBeNull();
+      expect(w.events.some((e) => e.type === 'pounce')).toBe(false);
+      expect(w.events).toContainEqual(expect.objectContaining({ type: 'catch', henId: h.id, sack: 1 }));
+    }
+  });
+  it('a hen just out of grabbing reach still needs a pounce (D70)', () => {
+    const w = roomWorld();
+    const f = w.fox;
+    faceFox(f, 1, 0);
+    w.addHen(f.x + T.grabRadius + 0.2, f.y, 'tired');
+    run(w, 1, { pounce: true });
+    expect(f.state).toBe('pounce');
+    expect(f.sack).toBe(0);
+  });
+  it('a grab with a full sack leaves the hen free', () => {
+    const w = roomWorld();
+    w.fox.sack = T.sack_capacity;
+    const h = w.addHen(w.fox.x + 0.7, w.fox.y, 'tired');
+    run(w, 1, { pounce: true });
+    expect(w.fox.sack).toBe(T.sack_capacity);
+    expect(w.hen(h.id)).toBeDefined();
+    expect(w.events).toContainEqual(expect.objectContaining({ type: 'sack-full', henId: h.id }));
   });
   it('a pounce into a bush catches the hen hiding there', () => {
     const w = roomWorld({}, 21, [[12, 10, 'b']]);

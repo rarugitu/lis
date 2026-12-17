@@ -15,7 +15,8 @@ import { TILE_W, depthKey, toScreen } from './iso.ts';
 
 /** Ground draws below everything (the same value as FarmScene's D_GROUND); layers and decals stack on it. */
 export const D_GROUND = -1_000_000;
-const D_DECAL = D_GROUND + 50;
+/** Flat things on the ground (the straw mat, lily pads), above every ground layer. */
+export const D_DECAL = D_GROUND + 50;
 
 export interface SceneryItem {
   /** Asset id, which is also the texture key. */
