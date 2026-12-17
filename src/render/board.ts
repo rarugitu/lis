@@ -2,13 +2,14 @@
  * The farm's furniture for tasks and deliveries, as placeholders (milestone M1; art in T11, T12): the farmer, his
  * task board with the digit and the ten-frame of dots (§3.1.2), the count playing hen by hen with extras beside
  * the board (§3.5.2, §3.5.3), the glowing gate spot and the give prompt (§3.5.1), and the hens in the coop yard
- * (§3.6.2). Reads the world; never changes it. The per-level display rules come with task T08.
+ * (§3.6.2). Reads the world; never changes it. What each counting level shows follows src/sim/levels.ts (§6, T08).
  */
 import type Phaser from 'phaser';
 import type { World } from '../sim/world.ts';
 import { T } from '../sim/tuning.ts';
 import { depthKey, toScreen } from './iso.ts';
 import { Digits } from './digits.ts';
+import { boardSlots, wrongFeedback, type WrongFeedback } from '../sim/levels.ts';
 
 /** World-space overlays: above every character, below the screen HUD. */
 export const D_BOARD = 900_000;
@@ -26,6 +27,10 @@ export class BoardView {
   private egg: Phaser.GameObjects.Image;
   private diff: Digits;
   private diffHens: Phaser.GameObjects.Image[] = [];
+  /** Level 3's "too many" / "too few" (§6). */
+  private mark: Phaser.GameObjects.Image;
+  /** What the board shows for the current wrong delivery, if any (for tests and the voice, T14). */
+  feedback: WrongFeedback | null = null;
   /** Top-left of the board, world pixels. */
   private x0: number;
   private y0: number;
@@ -38,10 +43,8 @@ export class BoardView {
     this.post = add(scene.add.rectangle(this.x0 + 6, this.y0 + 20, 3, 40, 0x6a4420).setOrigin(0.5, 0), -1);
     this.panel = add(scene.add.rectangle(this.x0, this.y0, 10, 10, 0xc89a5a).setOrigin(0, 0).setStrokeStyle(2, 0x6a4420));
     this.digit = new Digits(scene, 3, D_BOARD + 1);
-    for (let i = 0; i < 10; i++) {
-      this.slots.push(add(scene.add.image(0, 0, 'ph-slot').setOrigin(0.5), 1));
-      this.marks.push(add(scene.add.image(0, 0, 'ph-dot').setOrigin(0.5), 2));
-    }
+    for (let i = 0; i < 10; i++) this.slots.push(add(scene.add.image(0, 0, 'ph-slot').setOrigin(0.5), 1));
+    for (let i = 0; i < T.sack_capacity; i++) this.marks.push(add(scene.add.image(0, 0, 'ph-dot').setOrigin(0.5), 2));
     for (let i = 0; i < T.sack_capacity; i++) {
       this.extras.push({ glow: add(scene.add.image(0, 0, 'ph-glow'), 1), hen: add(scene.add.image(0, 0, 'ph-hen-icon'), 2) });
     }
@@ -49,6 +52,7 @@ export class BoardView {
     this.egg = add(scene.add.image(0, 0, 'ph-egg').setScale(2), 3);
     this.diff = new Digits(scene, 2, D_BOARD + 3);
     for (let i = 0; i < T.sack_capacity; i++) this.diffHens.push(add(scene.add.image(0, 0, 'ph-hen-icon'), 3));
+    this.mark = add(scene.add.image(0, 0, 'ph-mark-many').setScale(2), 3);
   }
 
   update(world: World, time: number) {
@@ -56,31 +60,40 @@ export class BoardView {
     const d = world.delivery;
     const n = task?.n ?? 0;
     const visible = !!task && !world.evening;
+    // Levels 1 and 2 show N as dots on slots; level 3 shows the digit only (§6), and the counted hens line up beside
+    // it without slots, so the board never shows N as dots (D25).
+    const slots = boardSlots(world.level);
+    const counted = d ? d.counted : 0;
     const digitText = String(n);
     const dw = this.digit.width(digitText);
     const gridX = this.x0 + 6 + Math.max(dw, this.digit.width('10')) + 6;
-    const rows = n > 5 ? 2 : 1;
-    const w = gridX - this.x0 + 5 * CELL + 4, h = Math.max(this.digit.height + 8, rows * CELL + 8);
+    const rows = slots ? (n > 5 ? 2 : 1) : Math.max(1, Math.ceil(counted / 5));
+    const cols = slots || d ? 5 : 0;
+    const w = cols ? gridX - this.x0 + cols * CELL + 4 : gridX - this.x0, h = Math.max(this.digit.height + 8, rows * CELL + 8);
     this.panel.setVisible(visible).setSize(w, h);
     this.post.setVisible(visible);
     if (visible) this.digit.show(digitText, this.x0 + 6 + (this.digit.width('10') - dw) / 2, this.y0 + (h - this.digit.height) / 2);
     else this.digit.hide();
 
     // The ten-frame: N slots in rows of five. Each shows a dot until the farmer puts a hen on it.
-    const counted = d ? d.counted : 0;
     const back = d?.phase === 'back' ? 1 - d.phaseT / T.sackBackTicks : 1;
-    const blink = d?.phase === 'verdict' && d.outcome.kind === 'too-few' && Math.floor(time / 250) % 2 === 0;
+    const blink = slots && d?.phase === 'verdict' && d.outcome.kind === 'too-few' && Math.floor(time / 250) % 2 === 0;
     const gridY = this.y0 + (h - rows * CELL) / 2;
-    for (let i = 0; i < 10; i++) {
-      const on = visible && i < n;
+    for (let i = 0; i < this.marks.length; i++) {
       const cx = gridX + (i % 5) * CELL + CELL / 2, cy = gridY + Math.floor(i / 5) * CELL + CELL / 2;
-      this.slots[i].setVisible(on).setPosition(Math.round(cx), Math.round(cy)).setAlpha(blink && i >= counted ? 0.3 : 1);
       const hen = i < counted;
-      this.marks[i].setVisible(on && (!hen || back > 0)).setTexture(hen ? 'ph-hen-icon' : 'ph-dot').setAlpha(hen ? back : blink ? 0.3 : 1)
-        .setPosition(Math.round(cx), Math.round(cy));
+      if (slots) {
+        const on = visible && i < n;
+        this.slots[i]?.setVisible(on).setPosition(Math.round(cx), Math.round(cy)).setAlpha(blink && i >= counted ? 0.3 : 1);
+        this.marks[i].setVisible(on && (!hen || back > 0)).setTexture(hen ? 'ph-hen-icon' : 'ph-dot').setAlpha(hen ? back : blink ? 0.3 : 1)
+          .setPosition(Math.round(cx), Math.round(cy));
+      } else {
+        this.slots[i]?.setVisible(false);
+        this.marks[i].setVisible(visible && hen && back > 0).setTexture('ph-hen-icon').setAlpha(back).setPosition(Math.round(cx), Math.round(cy));
+      }
     }
     // Extra hens stand beside the board, glowing (§3.5.3).
-    const extra = d ? Math.max(0, counted - n) : 0;
+    const extra = d && slots ? Math.max(0, counted - n) : 0;
     this.extras.forEach((e, i) => {
       const on = visible && i < extra;
       const x = this.x0 + w + 8 + Math.floor(i / 3) * 11, y = this.y0 + 6 + (i % 3) * 9;
@@ -88,7 +101,8 @@ export class BoardView {
       e.glow.setVisible(on && d?.phase === 'verdict').setPosition(x, y).setAlpha(0.6 + 0.4 * Math.sin(time / 150));
     });
 
-    // The outcome over the board: a star and the egg for exactly N; the difference as a sign, a digit and hens.
+    // The outcome over the board: a star and the egg for exactly N. A wrong one shows the difference as a sign, a
+    // digit and hens on levels 1 and 2, only "too many" (arrow up) or "too few" (arrow down) on level 3 (§6).
     const cx = this.x0 + w / 2, top = this.y0 - 14;
     const verdict = d && (d.phase === 'verdict' || d.phase === 'celebrate' || d.phase === 'back');
     const exact = verdict && d!.outcome.kind === 'exact';
@@ -96,18 +110,21 @@ export class BoardView {
     const reward = d?.phase === 'celebrate' ? d.reward : null;
     this.egg.setVisible(!!reward).setTexture(reward === 'golden' ? 'ph-egg-gold' : 'ph-egg')
       .setPosition(cx + 12, top - Math.round(Math.abs(Math.sin(time / 180)) * 4));
-    const wrong = verdict && !exact && d!.phase !== 'celebrate';
-    if (wrong) {
-      const diff = d!.outcome.diff, k = Math.abs(diff);
-      const text = (diff > 0 ? '-' : '+') + k;
+    const fb = verdict && !exact && d!.phase !== 'celebrate' ? wrongFeedback(world.level, d!.outcome) : null;
+    this.feedback = fb;
+    if (fb?.kind === 'difference') {
+      const k = fb.count, text = fb.sign + k;
       const tw = this.diff.width(text), iw = k * 10;
       const x = cx - (tw + 4 + iw) / 2;
-      this.diff.show(text, x, top - 7, 'left', diff > 0 ? 0xffe070 : 0x9fe8ff, back);
+      this.diff.show(text, x, top - 7, 'left', fb.sign === '-' ? 0xffe070 : 0x9fe8ff, back);
       this.diffHens.forEach((img, i) => img.setVisible(i < k).setPosition(Math.round(x + tw + 8 + i * 10), top).setAlpha(back));
     } else {
       this.diff.hide();
       for (const img of this.diffHens) img.setVisible(false);
     }
+    const bounce = Math.round(Math.abs(Math.sin(time / 160)) * 3) * (fb?.kind === 'mark' && fb.tooMany ? -1 : 1);
+    this.mark.setVisible(fb?.kind === 'mark').setTexture(fb?.kind === 'mark' && fb.tooMany ? 'ph-mark-many' : 'ph-mark-few')
+      .setPosition(Math.round(cx), top - 6 + bounce).setAlpha(back);
   }
 }
 

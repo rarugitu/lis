@@ -239,3 +239,74 @@ export function makeGlyphTextures(scene: Phaser.Scene) {
     t.refresh();
   }
 }
+
+/**
+ * HUD placeholders for the counting levels and "never lost" (task T08; the UI art replaces them in T12):
+ * ph-badge (a round badge for edge icons), ph-arrow (a pointer that turns toward what the badge points at, drawn
+ * pointing right), ph-house-icon (the farm), ph-mark-many / ph-mark-few (level 3's "too many" and "too few": an
+ * arrow up in yellow, an arrow down in blue, the colours of the − and + of levels 1 and 2), ph-cell (a ten-frame cell
+ * in the sack view).
+ */
+export function makeHudTextures(scene: Phaser.Scene) {
+  const tex = scene.textures;
+  if (tex.exists('ph-badge')) return;
+  const make = (key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) => {
+    const t = tex.createCanvas(key, w, h);
+    if (!t) return;
+    draw(t.context);
+    t.refresh();
+  };
+  make('ph-badge', 15, 15, (ctx) => { ellipse(ctx, 7.5, 7.5, 7.5, 7.5, '#2a1a10'); ellipse(ctx, 7.5, 7.5, 6.5, 6.5, '#fbf1e0'); });
+  make('ph-arrow', 6, 9, (ctx) => {
+    const rows = ['#.....', '##....', '#o#...', '#oo#..', '#ooo#.', '#oo#..', '#o#...', '##....', '#.....'];
+    rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') { ctx.fillStyle = ch === '#' ? '#2a1a10' : '#ff9a2a'; ctx.fillRect(x, y, 1, 1); } }));
+  });
+  make('ph-house-icon', 11, 10, (ctx) => {
+    ctx.fillStyle = '#b0443a';
+    for (let y = 0; y < 5; y++) ctx.fillRect(5 - y, y, 1 + 2 * y, 1);
+    ctx.fillStyle = '#dccbaa'; ctx.fillRect(1, 5, 9, 5);
+    ctx.fillStyle = '#6a4420'; ctx.fillRect(4, 6, 3, 4);
+  });
+  const arrow = (ctx: CanvasRenderingContext2D, up: boolean, fill: string) => {
+    for (let r = 0; r < 7; r++) {
+      const y = up ? r : 13 - r;
+      ctx.fillStyle = '#2a1a10'; ctx.fillRect(6 - r - 1, y, 2 * r + 3, 1);
+    }
+    for (let r = 0; r < 6; r++) {
+      const y = up ? r + 1 : 12 - r;
+      ctx.fillStyle = fill; ctx.fillRect(6 - r, y, 2 * r + 1, 1);
+    }
+    ctx.fillStyle = '#2a1a10'; ctx.fillRect(3, up ? 7 : 0, 7, 7);
+    ctx.fillStyle = fill; ctx.fillRect(4, up ? 7 : 1, 5, 6);
+  };
+  make('ph-mark-many', 13, 14, (ctx) => arrow(ctx, true, '#ffe070'));
+  make('ph-mark-few', 13, 14, (ctx) => arrow(ctx, false, '#9fe8ff'));
+  make('ph-cell', 26, 24, (ctx) => { ctx.fillStyle = '#5c3a1a'; ctx.fillRect(0, 0, 26, 24); ctx.fillStyle = '#c89a5a'; ctx.fillRect(2, 2, 22, 20); });
+}
+
+/**
+ * An outline of a texture (§4 "never lost"): a ring of `ring` one pixel wide around its opaque pixels and a
+ * see-through `fill`, as `<key>-outline`, made the first time it is asked for (one colour pair per key). Drawn above
+ * the props, it shows a character hidden behind a tree or the farmhouse. Works for any single-frame texture, so the
+ * character art (T11) can use it too.
+ */
+export function outlineTexture(scene: Phaser.Scene, key: string, ring = '#ffe14d', fill = 'rgba(255,240,170,0.45)'): string {
+  const out = `${key}-outline`;
+  const tex = scene.textures;
+  if (tex.exists(out)) return out;
+  const src = tex.get(key).getSourceImage() as HTMLCanvasElement | HTMLImageElement;
+  const w = src.width, h = src.height;
+  const t = tex.createCanvas(out, w + 2, h + 2);
+  if (!t) return key;
+  const ctx = t.context;
+  ctx.drawImage(src, 1, 1);
+  const data = ctx.getImageData(0, 0, w + 2, h + 2).data;
+  const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w + 2 && y < h + 2 && data[(y * (w + 2) + x) * 4 + 3] > 40;
+  ctx.clearRect(0, 0, w + 2, h + 2);
+  for (let y = 0; y < h + 2; y++) for (let x = 0; x < w + 2; x++) {
+    if (solid(x, y)) { ctx.fillStyle = fill; ctx.fillRect(x, y, 1, 1); continue; }
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => solid(x + dx, y + dy))) { ctx.fillStyle = ring; ctx.fillRect(x, y, 1, 1); }
+  }
+  t.refresh();
+  return out;
+}

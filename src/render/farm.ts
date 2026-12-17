@@ -9,11 +9,17 @@ import type { FarmMap } from '../sim/map.ts';
 import type { World } from '../sim/world.ts';
 import { FollowCamera } from './camera.ts';
 import { depthKey, mapBounds, toGround, toScreen, type Bounds, type Point } from './iso.ts';
-import { BOXES, GROUND_COLORS, makeActorTextures, makeGlyphTextures, makePlaceholderTextures } from './placeholders.ts';
-import { FoxView, HenViews } from './actors.ts';
+import { BOXES, GROUND_COLORS, makeActorTextures, makeGlyphTextures, makeHudTextures, makePlaceholderTextures } from './placeholders.ts';
+import { FOX_BODY_LIFT, FoxView, HEN_BODY_LIFT, HenViews } from './actors.ts';
+import { hiddenBehind } from './neverlost.ts';
+import { T } from '../sim/tuning.ts';
+import type { Tile } from '../sim/map.ts';
 import { Hud } from './hud.ts';
 import { BoardView, CoopView, FarmerView, GateView } from './board.ts';
 import type { WorldEvent } from '../sim/types.ts';
+
+/** How tall a tile's prop stands, pixels, for hiding what is behind it (§4): the blocking props only. */
+export const propHeight = (t: Tile) => (t.blocked && t.prop ? BOXES[t.prop]?.h ?? 0 : 0);
 
 /** Ground tiles sit below everything; the debug overlay above everything. */
 export const D_GROUND = -1_000_000;
@@ -31,11 +37,15 @@ export class FarmScene extends Phaser.Scene {
   private hover: Phaser.GameObjects.Text | null = null;
   private foxView!: FoxView;
   private henViews!: HenViews;
-  private hud!: Hud;
-  private board!: BoardView;
+  /** The screen overlays and the farmer's board (public for the end-to-end tests). */
+  hud!: Hud;
+  board!: BoardView;
   private farmer!: FarmerView;
   private gate!: GateView;
   private coop!: CoopView;
+  /** Is the fox hidden behind a prop (it shows as an outline, §4)? And which hens near it are. */
+  foxHidden = false;
+  readonly hiddenHens = new Set<number>();
 
   constructor() { super('farm'); }
 
@@ -48,6 +58,7 @@ export class FarmScene extends Phaser.Scene {
     makePlaceholderTextures(this);
     makeActorTextures(this);
     makeGlyphTextures(this);
+    makeHudTextures(this);
     this.bounds = mapBounds(this.map.cols, this.map.rows);
     this.buildGround();
     this.buildProps();
@@ -124,8 +135,14 @@ export class FarmScene extends Phaser.Scene {
     this.app.frame(time, delta);
     for (const e of this.app.takeEvents()) this.onEvent(e);
     const { fox } = this.world;
-    this.foxView.update(fox, time);
-    this.henViews.update(this.world.hens, time);
+    // Never lost (§4): the fox, and hens near it, show as outlines when a prop in front hides them.
+    this.foxHidden = hiddenBehind(this.map, fox.x, fox.y, FOX_BODY_LIFT + fox.z * 16, propHeight);
+    this.hiddenHens.clear();
+    for (const h of this.world.hens) {
+      if (Math.hypot(h.x - fox.x, h.y - fox.y) <= T.outlineHenRange && hiddenBehind(this.map, h.x, h.y, HEN_BODY_LIFT, propHeight)) this.hiddenHens.add(h.id);
+    }
+    this.foxView.update(fox, time, this.foxHidden);
+    this.henViews.update(this.world.hens, time, this.hiddenHens);
     this.farmer.update(this.world, time);
     this.gate.update(this.world, time);
     this.coop.update(this.world, time);

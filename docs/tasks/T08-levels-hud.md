@@ -27,11 +27,11 @@ visuals; T12 draws the real ones.
 
 ## Acceptance criteria
 
-- [ ] Each row of the §6 counting-levels table is visible on screen at its level.
-- [ ] The level-up flag rises after exactly 3 exact first-try deliveries in a row and resets on a miss.
-- [ ] Edge icons point at the 3 nearest off-screen free hens and disappear when the hen is on screen.
-- [ ] The house icon shows only while the sack is not empty and the farm is off screen.
-- [ ] The fox is always visible: behind a tree or the farmhouse it shows as an outline.
+- [x] Each row of the §6 counting-levels table is visible on screen at its level.
+- [x] The level-up flag rises after exactly 3 exact first-try deliveries in a row and resets on a miss.
+- [x] Edge icons point at the 3 nearest off-screen free hens and disappear when the hen is on screen.
+- [x] The house icon shows only while the sack is not empty and the farm is off screen.
+- [x] The fox is always visible: behind a tree or the farmhouse it shows as an outline.
 
 ## Tests
 

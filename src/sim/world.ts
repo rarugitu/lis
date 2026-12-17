@@ -14,6 +14,7 @@ import {
   countedAt, inQuota, newProgress, nextQuota, outcomeOf, rewardFor, verdictAt,
   type Delivery, type Evening, type Level, type Progress, type Task,
 } from './delivery.ts';
+import { nextStreak, sackCountedAt, suggestLevelUp } from './levels.ts';
 import type { Fox, FoxState, Hen, HenState, PlayerInput, WorldEvent } from './types.ts';
 
 export interface WorldOptions {
@@ -42,8 +43,11 @@ export class World implements HenWorld {
   hens: Hen[] = [];
   /** How many free hens the map keeps (§3.3.1). */
   readonly hensFree: number;
-  /** The sack view (§3.4.4): open while not null; `t` counts the ticks it has been open. The world is frozen. */
-  sackView: { t: number } | null = null;
+  /**
+   * The sack view (§3.4.4): open while not null; `t` counts the ticks it has been open, `counted` the hens counted
+   * aloud so far (levels 1 and 2, §6), `seed` places level 3's jumble. The world is frozen.
+   */
+  sackView: { t: number; counted: number; seed: number } | null = null;
   /** Counting level (§6). Change it with `setLevel`. */
   level: Level;
   /** Eggs and the day's progress: saved by the app whenever `dirty` is set (§3.6.4). */
@@ -92,11 +96,11 @@ export class World implements HenWorld {
     if (this.sackView) {
       // Any button closes it (sticks aren't buttons); that press does nothing else.
       if (input.any) { this.sackView = null; this.emit({ type: 'sack-close' }); }
-      else this.sackView.t++;
+      else this.stepSackView();
       return;
     }
     if (input.sack && this.canOpenSack()) {
-      this.sackView = { t: 0 };
+      this.sackView = { t: 0, counted: 0, seed: (this.time * 31 + this.fox.sack * 7919 + 1) >>> 0 };
       this.emit({ type: 'sack-open', sack: this.fox.sack });
       return;
     }
@@ -105,6 +109,14 @@ export class World implements HenWorld {
     this.stepFox(input);
     stepHens(this);
     this.topUpHens();
+  }
+
+  /** The open sack view counts its hens aloud, one per `count_step`, on levels 1 and 2 (§6, voice in T14). */
+  private stepSackView() {
+    const v = this.sackView!;
+    v.t++;
+    const due = sackCountedAt(this.level, v.t, this.fox.sack);
+    while (v.counted < due) { v.counted++; this.emit({ type: 'count', n: v.counted, extra: false, sack: true }); }
   }
 
   /** The sack can be looked into whenever the fox is on its feet: not mid-pounce, not while the farmer counts. */
@@ -304,6 +316,12 @@ export class World implements HenWorld {
 
   /** Change the counting level (§6). A task outside the new level's range is replaced (not during a delivery). */
   setLevel(level: Level) {
+    if (level !== this.level) {
+      // A new level starts a new run toward the next suggestion (§6, D24).
+      this.progress.streak = 0;
+      this.progress.levelUp = false;
+      this.dirty = true;
+    }
     this.level = level;
     if (this.started && !this.delivery && !this.evening && this.task && !inQuota(level, this.task.n)) this.startTask();
   }
@@ -354,6 +372,7 @@ export class World implements HenWorld {
           phase('verdict');
           const { kind, diff } = d.outcome;
           this.emit(kind === 'exact' ? { type: 'exactly', n: d.task.n } : { type: kind, diff: Math.abs(diff) });
+          this.countStreak(d);
         }
         break;
       }
@@ -374,6 +393,28 @@ export class World implements HenWorld {
         else this.startTask();
         break;
     }
+  }
+
+  /**
+   * The level-up suggestion (§6): after `levelUpStreak` exact first-try deliveries in a row the flag rises for the
+   * parent screen (task T15). It never changes the level, and stays up until the level changes or the parent screen
+   * clears it (D24).
+   */
+  private countStreak(d: Delivery) {
+    const p = this.progress;
+    p.streak = nextStreak(p.streak, d.outcome, d.first);
+    this.dirty = true;
+    if (!p.levelUp && suggestLevelUp(this.level, p.streak)) {
+      p.levelUp = true;
+      this.emit({ type: 'level-up', level: this.level });
+    }
+  }
+
+  /** The parent saw the suggestion and kept the level: lower the flag and start a new run (task T15). */
+  clearLevelUp() {
+    this.progress.levelUp = false;
+    this.progress.streak = 0;
+    this.dirty = true;
   }
 
   private endDelivery() {

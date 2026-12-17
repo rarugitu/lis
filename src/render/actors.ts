@@ -9,7 +9,13 @@ import type { FarmMap } from '../sim/map.ts';
 import { T } from '../sim/tuning.ts';
 import { sackStage } from '../sim/fox.ts';
 import { depthKey, toScreen } from './iso.ts';
-import { BOXES } from './placeholders.ts';
+import { BOXES, outlineTexture } from './placeholders.ts';
+
+/** Outlines of hidden characters draw above every prop, below the board and the HUD (§4 "never lost"). */
+export const D_OUTLINE = 800_000;
+/** The middle of a character's body above its feet, pixels (the point that decides whether it is hidden). */
+export const FOX_BODY_LIFT = 7;
+export const HEN_BODY_LIFT = 5;
 
 /** Small depth offsets that keep the parts of one character in order. */
 const EPS = 0.001;
@@ -29,6 +35,8 @@ export class FoxView {
   readonly sack: Phaser.GameObjects.Image;
   /** Ticks left of the sack's bulge after a full-sack pounce (§3.4.3). */
   bulge = 0;
+  /** The fox's outline, shown when something hides it (§4). */
+  readonly outline: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene) {
     this.shadow = scene.add.image(0, 0, 'ph-shadow');
@@ -36,9 +44,11 @@ export class FoxView {
     this.sack = scene.add.image(0, 0, 'ph-sack-1').setOrigin(0.5, 1);
     this.body = scene.add.image(0, 0, 'ph-fox').setOrigin(0.5, 0.85);
     this.nose = scene.add.image(0, 0, 'ph-nose');
+    this.outline = scene.add.image(0, 0, outlineTexture(scene, 'ph-fox', '#ffe14d', 'rgba(255,150,60,0.6)')).setDisplayOrigin(9, 14.6).setDepth(D_OUTLINE).setVisible(false);
   }
 
-  update(f: Fox, time: number) {
+  /** `hidden`: something stands in front of the fox, so its outline shows over it (§4). */
+  update(f: Fox, time: number, hidden = false) {
     const ground = toScreen(f.x, f.y);
     const at = toScreen(f.x, f.y, f.z);
     const d = depthKey(f.x, f.y);
@@ -48,6 +58,8 @@ export class FoxView {
     const bob = f.state === 'run' ? Math.round(Math.abs(Math.sin(f.stateT * 0.5))) : 0;
     const wob = f.state === 'shake' ? Math.round(Math.sin(f.stateT * 1.2) * 2) : 0;
     this.body.setPosition(Math.round(at.x) + wob, Math.round(at.y) - bob).setDepth(d);
+    // The outline texture has a one-pixel border all round: its origin is the body's, one pixel further in.
+    this.outline.setVisible(hidden).setPosition(this.body.x, this.body.y);
     const head = screenOffset(f.dirX * 0.32, f.dirY * 0.32);
     // The facing mark sits in front of the body when the fox faces down the screen, behind it when it faces up.
     this.nose.setPosition(Math.round(at.x + head.x) + wob, Math.round(at.y - 6 + head.y * 1.4) - bob).setDepth(d + (head.y >= 0 ? EPS : -EPS));
@@ -67,7 +79,7 @@ export class FoxView {
   }
 }
 
-interface HenSprites { shadow: Phaser.GameObjects.Image; body: Phaser.GameObjects.Image; alert: Phaser.GameObjects.Image }
+interface HenSprites { shadow: Phaser.GameObjects.Image; body: Phaser.GameObjects.Image; alert: Phaser.GameObjects.Image; outline: Phaser.GameObjects.Image }
 
 /** The free hens: white shapes, a "!" when alert, sitting when tired, only the head when hiding (§3.3). */
 export class HenViews {
@@ -76,7 +88,8 @@ export class HenViews {
   private map: FarmMap;
   constructor(scene: Phaser.Scene, map: FarmMap) { this.scene = scene; this.map = map; }
 
-  update(hens: readonly Hen[], time: number) {
+  /** `hidden`: hens near the fox that something hides; they show as outlines (§4). */
+  update(hens: readonly Hen[], time: number, hidden: ReadonlySet<number> = new Set()) {
     const seen = new Set<number>();
     for (const h of hens) {
       seen.add(h.id);
@@ -86,6 +99,7 @@ export class HenViews {
           shadow: this.scene.add.image(0, 0, 'ph-shadow').setScale(0.7),
           body: this.scene.add.image(0, 0, 'ph-hen').setOrigin(0.5, 1),
           alert: this.scene.add.image(0, 0, 'ph-alert').setOrigin(0.5, 1),
+          outline: this.scene.add.image(0, 0, 'ph-hen').setOrigin(0.5, 1).setDepth(D_OUTLINE).setVisible(false),
         };
         this.sprites.set(h.id, s);
       }
@@ -112,10 +126,13 @@ export class HenViews {
         s.shadow.setVisible(true).setPosition(px, py).setDepth(d - 2 * EPS);
       }
       s.alert.setVisible(h.state === 'alert').setPosition(px, py - 14).setDepth(d + 2 * EPS);
+      const out = hidden.has(h.id) && h.state !== 'hide';
+      s.outline.setVisible(out);
+      if (out) s.outline.setTexture(outlineTexture(this.scene, s.body.texture.key, '#ffffff', 'rgba(255,255,255,0.45)')).setDisplayOrigin(7, 13).setFlipX(s.body.flipX).setScale(s.body.scaleX, s.body.scaleY).setPosition(s.body.x, s.body.y);
     }
     for (const [id, s] of this.sprites) {
       if (seen.has(id)) continue;
-      s.shadow.destroy(); s.body.destroy(); s.alert.destroy();
+      s.shadow.destroy(); s.body.destroy(); s.alert.destroy(); s.outline.destroy();
       this.sprites.delete(id);
     }
   }

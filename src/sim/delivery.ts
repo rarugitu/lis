@@ -91,9 +91,13 @@ export interface Progress {
   task: Task | null;
   /** The last N asked, so the next task differs (§3.1.1). */
   lastN: number | null;
+  /** Exact first-try deliveries in a row on the current level (§6, task T08). */
+  streak: number;
+  /** The parent screen should suggest the next counting level (§6); never changes the level by itself (D24). */
+  levelUp: boolean;
 }
 
-export const newProgress = (): Progress => ({ eggs: 0, golden: 0, day: 1, tasksDone: 0, dayEggs: [], coopHens: 0, task: null, lastN: null });
+export const newProgress = (): Progress => ({ eggs: 0, golden: 0, day: 1, tasksDone: 0, dayEggs: [], coopHens: 0, task: null, lastN: null, streak: 0, levelUp: false });
 
 /** Make saved progress safe to use: anything missing or broken falls back to a fresh start for that field. */
 export function sanitizeProgress(raw: unknown): Progress {
@@ -111,5 +115,7 @@ export function sanitizeProgress(raw: unknown): Progress {
   const n = count(t?.n, 1), d = count(t?.deliveries);
   p.task = n !== null && d !== null ? { n, deliveries: d } : null;
   p.lastN = count(r.lastN, 1);
+  p.streak = count(r.streak) ?? 0;
+  p.levelUp = r.levelUp === true;
   return p;
 }

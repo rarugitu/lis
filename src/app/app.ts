@@ -49,6 +49,15 @@ export class App {
     this.world.setLevel(level);
   }
 
+  /**
+   * The level-up suggestion (§6, D24) for the parent screen (task T15): raised after 3 exact first-try deliveries
+   * in a row, saved with the progress. It never changes the level; `setLevel` or `dismissLevelUp` lowers it.
+   */
+  get levelUp(): boolean { return this.world.progress.levelUp; }
+
+  /** The parent kept the level: lower the suggestion; a new run of exact first tries can raise it again. */
+  dismissLevelUp() { this.world.clearLevelUp(); }
+
   /** Called every rendered frame with the elapsed time in ms. Runs fixed 60 Hz steps; returns how many. */
   frame(nowMs: number, deltaMs: number): number {
     this.input.poll(nowMs);

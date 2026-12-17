@@ -132,8 +132,11 @@ export type WorldEvent =
   | { type: 'task'; n: number }
   /** The fox handed over the sack at the gate (§3.5.1). */
   | { type: 'give'; hens: number; n: number }
-  /** The farmer counted hen number `n` onto the board; `extra` when it goes beside the board (§3.5.2). */
-  | { type: 'count'; n: number; extra: boolean }
+  /**
+   * The farmer counted hen number `n` onto the board; `extra` when it goes beside the board (§3.5.2). With `sack`,
+   * it is the count of the hens in the open sack view instead (levels 1 and 2, §6; voice in T14).
+   */
+  | { type: 'count'; n: number; extra: boolean; sack?: boolean }
   /** The outcome (§3.5.3). `diff` is how many too many or too few (positive). */
   | { type: 'exactly'; n: number }
   | { type: 'too-many'; diff: number }
@@ -148,4 +151,6 @@ export type WorldEvent =
   | { type: 'evening-egg'; n: number; golden: boolean }
   | { type: 'evening-total'; n: number }
   /** A new day began. */
-  | { type: 'day'; day: number };
+  | { type: 'day'; day: number }
+  /** The level-up suggestion was raised for the parent screen (§6, task T08); `level` is the current level. */
+  | { type: 'level-up'; level: 1 | 2 | 3 };

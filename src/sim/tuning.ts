@@ -124,4 +124,12 @@ export const T = {
   eveningEggStep: s(0.8),
   /** After the last egg, the evening waits this long before a button starts the next day. */
   eveningHoldTicks: s(1.5),
+
+  // ---- Counting levels and the HUD (§4 "Never lost", §6, task T08) ----
+  /** Exact first-try deliveries in a row before the parent screen suggests the next level (§6). */
+  levelUpStreak: 3,
+  /** Edge icons point at this many of the nearest free hens off screen (§4). */
+  edgeHens: 3,
+  /** Hens this close to the fox get an outline too when something hides them (§4), tiles. */
+  outlineHenRange: 4,
 } as const;
