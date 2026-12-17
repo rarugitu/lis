@@ -9,9 +9,10 @@ import type { FarmMap } from '../sim/map.ts';
 import type { World } from '../sim/world.ts';
 import { FollowCamera } from './camera.ts';
 import { depthKey, mapBounds, toGround, toScreen, type Bounds, type Point } from './iso.ts';
-import { BOXES, GROUND_COLORS, makeActorTextures, makePlaceholderTextures } from './placeholders.ts';
+import { BOXES, GROUND_COLORS, makeActorTextures, makeGlyphTextures, makePlaceholderTextures } from './placeholders.ts';
 import { FoxView, HenViews } from './actors.ts';
 import { Hud } from './hud.ts';
+import { BoardView, CoopView, FarmerView, GateView } from './board.ts';
 import type { WorldEvent } from '../sim/types.ts';
 
 /** Ground tiles sit below everything; the debug overlay above everything. */
@@ -31,6 +32,10 @@ export class FarmScene extends Phaser.Scene {
   private foxView!: FoxView;
   private henViews!: HenViews;
   private hud!: Hud;
+  private board!: BoardView;
+  private farmer!: FarmerView;
+  private gate!: GateView;
+  private coop!: CoopView;
 
   constructor() { super('farm'); }
 
@@ -42,11 +47,16 @@ export class FarmScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(GROUND_COLORS.forest[0]);
     makePlaceholderTextures(this);
     makeActorTextures(this);
+    makeGlyphTextures(this);
     this.bounds = mapBounds(this.map.cols, this.map.rows);
     this.buildGround();
     this.buildProps();
     this.foxView = new FoxView(this);
     this.henViews = new HenViews(this, this.map);
+    this.farmer = new FarmerView(this, this.world);
+    this.gate = new GateView(this, this.world);
+    this.coop = new CoopView(this, this.world);
+    this.board = new BoardView(this, this.world);
     this.hud = new Hud(this);
     if (new URLSearchParams(location.search).has('debug')) this.buildDebug();
     const { fox } = this.world;
@@ -116,6 +126,10 @@ export class FarmScene extends Phaser.Scene {
     const { fox } = this.world;
     this.foxView.update(fox, time);
     this.henViews.update(this.world.hens, time);
+    this.farmer.update(this.world, time);
+    this.gate.update(this.world, time);
+    this.coop.update(this.world, time);
+    this.board.update(this.world, time);
     this.hud.update(this.world, time);
     this.target = toScreen(fox.x, fox.y);
     const a = toScreen(0, 0), v = toScreen(fox.vx, fox.vy);
@@ -134,6 +148,7 @@ export class FarmScene extends Phaser.Scene {
     switch (e.type) {
       case 'catch': this.feathers(e.x, e.y); break;
       case 'sack-full': this.foxView.bulge = 18; break;
+      case 'exactly': this.feathers(this.world.farmer.x, this.world.farmer.y); break;
       default: break;
     }
   }

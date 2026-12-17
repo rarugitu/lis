@@ -1,5 +1,5 @@
 /**
- * The farm simulation (PRD §3): the fox, and (from tasks T05–T07) the hens, the sack and the farmer's tasks.
+ * The farm simulation (PRD §3): the fox, the hens, the sack, and the farmer's tasks, deliveries and the day.
  * Plain TypeScript at a fixed 60 Hz, deterministic for a seed (CLAUDE.md): no Phaser, no DOM. The renderer reads
  * the state; sounds, effects, voice and rumble are reported as events (`WorldEvent`). Structure from Żaba's world.
  */
@@ -10,6 +10,10 @@ import { FARM_LAYOUT } from '../data/farm.ts';
 import { moveCircle, screenToGround, type Circle, type Vec } from './geom.ts';
 import { faceFox, foxStep, homingTarget, newFox, pounceAssistTarget, pounceZ, pouncePoint } from './fox.ts';
 import { henFlee, henSpotFree, newHen, pickEntry, startSpots, stepHens, type HenWorld } from './hens.ts';
+import {
+  countedAt, inQuota, newProgress, nextQuota, outcomeOf, rewardFor, verdictAt,
+  type Delivery, type Evening, type Level, type Progress, type Task,
+} from './delivery.ts';
 import type { Fox, FoxState, Hen, HenState, PlayerInput, WorldEvent } from './types.ts';
 
 export interface WorldOptions {
@@ -17,6 +21,10 @@ export interface WorldOptions {
   map?: FarmMap;
   /** Free hens to keep on the map (default `hens_free`, §3.3.1). Tests use 0 to place hens themselves. */
   hensFree?: number;
+  /** Counting level (§6), a parent setting; default 1. */
+  level?: Level;
+  /** Saved progress to continue from (§3.6.4); default a fresh start. The world changes this object. */
+  progress?: Progress;
 }
 
 /** Something the pounce can aim at. */
@@ -36,6 +44,21 @@ export class World implements HenWorld {
   readonly hensFree: number;
   /** The sack view (§3.4.4): open while not null; `t` counts the ticks it has been open. The world is frozen. */
   sackView: { t: number } | null = null;
+  /** Counting level (§6). Change it with `setLevel`. */
+  level: Level;
+  /** Eggs and the day's progress: saved by the app whenever `dirty` is set (§3.6.4). */
+  readonly progress: Progress;
+  /** The progress changed since the app last saved it. */
+  dirty = false;
+  /** The farmer's count of a delivery, while it plays (§3.5). The fox stands still meanwhile. */
+  delivery: Delivery | null = null;
+  /** The evening scene after the day's last task (§3.6.3). The world stands still meanwhile. */
+  evening: Evening | null = null;
+  /** Where the farmer stands with the task board (§3.1.1); a solid circle. */
+  readonly farmer: { x: number; y: number };
+  /** The gate spot where the fox gives the sack (§3.5.1). */
+  readonly gate: { x: number; y: number };
+  private started = false;
   private nextId = 1;
   /** Ticks until another hen may wander in. */
   private entryWait = 0;
@@ -45,9 +68,16 @@ export class World implements HenWorld {
     this.rnd = new Random(opts.seed ?? 12345);
     const start = tileCenter(this.map.spots.start);
     this.fox = newFox(start.x, start.y);
+    this.farmer = tileCenter(this.map.spots.farmer);
+    this.gate = tileCenter(this.map.spots.gate);
+    this.level = opts.level ?? 1;
+    this.progress = opts.progress ?? newProgress();
     this.hensFree = opts.hensFree ?? T.hens_free;
     for (const p of startSpots(this, this.hensFree)) this.addHen(p.x, p.y);
   }
+
+  /** The farmer's current task (§3.1), or null between tasks and in the evening. */
+  get task(): Task | null { return this.progress.task; }
 
   emit(e: WorldEvent) { this.events.push(e); }
 
@@ -57,6 +87,8 @@ export class World implements HenWorld {
    */
   tick(input: PlayerInput) {
     this.events.length = 0;
+    if (!this.started) { this.started = true; this.begin(); }
+    if (this.evening) { this.stepEvening(input); return; }
     if (this.sackView) {
       // Any button closes it (sticks aren't buttons); that press does nothing else.
       if (input.any) { this.sackView = null; this.emit({ type: 'sack-close' }); }
@@ -69,13 +101,14 @@ export class World implements HenWorld {
       return;
     }
     this.time++;
+    if (this.delivery) this.stepDelivery();
     this.stepFox(input);
     stepHens(this);
     this.topUpHens();
   }
 
-  /** The sack can be looked into whenever the fox is on its feet (not mid-pounce). */
-  canOpenSack(): boolean { return this.fox.state !== 'pounce'; }
+  /** The sack can be looked into whenever the fox is on its feet: not mid-pounce, not while the farmer counts. */
+  canOpenSack(): boolean { return this.fox.state !== 'pounce' && !this.delivery; }
 
   /** What the pounce may aim at and catch: every free hen, hidden ones too (§3.3). */
   pounceTargets(): Target[] { return this.hens; }
@@ -87,8 +120,8 @@ export class World implements HenWorld {
     return out;
   }
 
-  /** Solid circles that aren't characters on the loose (the farmer, T07). */
-  staticSolids(): Circle[] { return []; }
+  /** Solid circles that aren't characters on the loose: the farmer. */
+  staticSolids(): Circle[] { return [{ x: this.farmer.x, y: this.farmer.y, r: T.farmerRadius }]; }
 
   // ------------------------------------------------------------------ hens (§3.3)
 
@@ -129,10 +162,12 @@ export class World implements HenWorld {
     const moving = Math.hypot(move.x, move.y) > 0.01;
     f.vx = 0; f.vy = 0;
     if (f.releaseWait > 0) f.releaseWait--;
-    if (input.release && f.state !== 'pounce') this.releaseHen();
+    if (input.release && f.state !== 'pounce' && f.state !== 'give') this.releaseHen();
     switch (f.state) {
       case 'idle':
       case 'run':
+        // On the gate spot with hens, the pounce button gives the sack instead (§3.5.1).
+        if (input.pounce && this.canGive()) { this.give(); break; }
         if (input.pounce) { this.startPounce(moving ? move : null); break; }
         if (moving) {
           faceFox(f, move.x, move.y);
@@ -255,5 +290,140 @@ export class World implements HenWorld {
   private afterLanding(move: Vec | null) {
     if (this.fox.buffered) this.startPounce(move);
     else this.setFox('idle');
+  }
+
+  // ------------------------------------------------------------------ tasks, delivery and the day (§3.1, §3.5, §3.6)
+
+  /** The first tick: announce the saved task, or start one, or the evening if the day was over. */
+  private begin() {
+    const p = this.progress;
+    if (p.tasksDone >= T.tasks_per_day) this.startEvening();
+    else if (!p.task || !inQuota(this.level, p.task.n)) this.startTask();
+    else this.emit({ type: 'task', n: p.task.n });
+  }
+
+  /** Change the counting level (§6). A task outside the new level's range is replaced (not during a delivery). */
+  setLevel(level: Level) {
+    this.level = level;
+    if (this.started && !this.delivery && !this.evening && this.task && !inQuota(level, this.task.n)) this.startTask();
+  }
+
+  /** A new task: N within the level's range, never the same N twice in a row (§3.1.1). */
+  private startTask() {
+    const n = nextQuota(this.rnd, this.level, this.progress.lastN);
+    this.progress.task = { n, deliveries: 0 };
+    this.progress.lastN = n;
+    this.dirty = true;
+    this.emit({ type: 'task', n });
+  }
+
+  /** Is the fox on the gate spot with at least one hen, so the pounce button gives the sack (§3.5.1)? */
+  canGive(): boolean {
+    const f = this.fox;
+    return !this.delivery && !this.evening && !!this.task && f.sack >= 1 && (f.state === 'idle' || f.state === 'run')
+      && Math.hypot(f.x - this.gate.x, f.y - this.gate.y) <= T.gateRadius;
+  }
+
+  /** Hand over the whole sack (D3); the farmer starts counting. */
+  private give() {
+    const f = this.fox, task = this.task!;
+    task.deliveries++;
+    const hens = f.sack;
+    f.sack = 0;
+    this.delivery = { task, hens, outcome: outcomeOf(hens, task.n), first: task.deliveries === 1, phase: 'count', t: 0, phaseT: 0, counted: 0, reward: null };
+    f.state = 'give'; f.stateT = 0; f.buffered = false; f.pounce = null;
+    faceFox(f, this.farmer.x - f.x, this.farmer.y - f.y);
+    this.dirty = true;
+    this.emit({ type: 'give', hens, n: task.n });
+  }
+
+  /**
+   * The farmer's count (§3.5.2): one hen per `count_step` onto the board, extras beside it; then the outcome
+   * (§3.5.3). Exactly N: the hens go to the coop, an egg (golden on the first try), next task. Otherwise every hen
+   * goes back into the sack (D4). Nothing here reads input, so mashing can't skip it.
+   */
+  private stepDelivery() {
+    const d = this.delivery!;
+    d.t++; d.phaseT++;
+    const phase = (p: Delivery['phase']) => { d.phase = p; d.phaseT = 0; };
+    switch (d.phase) {
+      case 'count': {
+        const due = countedAt(d.t, d.hens);
+        while (d.counted < due) { d.counted++; this.emit({ type: 'count', n: d.counted, extra: d.counted > d.task.n }); }
+        if (d.t >= verdictAt(d.hens)) {
+          phase('verdict');
+          const { kind, diff } = d.outcome;
+          this.emit(kind === 'exact' ? { type: 'exactly', n: d.task.n } : { type: kind, diff: Math.abs(diff) });
+        }
+        break;
+      }
+      case 'verdict':
+        if (d.phaseT < T.verdictTicks) break;
+        if (d.outcome.kind === 'exact') { phase('celebrate'); this.reward(d); } else phase('back');
+        break;
+      case 'back':
+        if (d.phaseT < T.sackBackTicks) break;
+        this.fox.sack = d.hens;
+        this.endDelivery();
+        this.emit({ type: 'sack-back', hens: d.hens });
+        break;
+      case 'celebrate':
+        if (d.phaseT < T.celebrateTicks) break;
+        this.endDelivery();
+        if (this.progress.tasksDone >= T.tasks_per_day) this.startEvening();
+        else this.startTask();
+        break;
+    }
+  }
+
+  private endDelivery() {
+    this.delivery = null;
+    this.fox.state = 'idle'; this.fox.stateT = 0;
+  }
+
+  /** An exact delivery: an egg, or a golden egg for a first try (§3.6.1, D6); the hens stay in the coop yard. */
+  private reward(d: Delivery) {
+    const p = this.progress;
+    d.reward = rewardFor(d.first);
+    if (d.reward === 'golden') p.golden++; else p.eggs++;
+    p.dayEggs.push(d.reward);
+    p.coopHens += d.hens;
+    p.tasksDone++;
+    p.task = null;
+    this.dirty = true;
+    this.emit({ type: d.reward === 'golden' ? 'golden-egg' : 'egg', total: p.dayEggs.length });
+  }
+
+  /** After `tasks_per_day` tasks: the evening counts the day's eggs one by one (§3.6.3, D7). */
+  private startEvening() {
+    this.evening = { eggs: [...this.progress.dayEggs], t: 0, shown: 0, done: false };
+    this.sackView = null;
+    if (this.fox.state === 'give') this.endDelivery();
+    this.emit({ type: 'evening', eggs: this.evening.eggs.length });
+  }
+
+  /** Ticks into the evening when the count is done, and when a button may start the next day. */
+  eveningDoneAt(): number { return ((this.evening?.eggs.length ?? 0) + 1) * T.eveningEggStep; }
+
+  private stepEvening(input: PlayerInput) {
+    const e = this.evening!;
+    e.t++;
+    const due = Math.min(e.eggs.length, Math.floor(e.t / T.eveningEggStep));
+    while (e.shown < due) { e.shown++; this.emit({ type: 'evening-egg', n: e.shown, golden: e.eggs[e.shown - 1] === 'golden' }); }
+    if (!e.done && e.t >= this.eveningDoneAt()) { e.done = true; this.emit({ type: 'evening-total', n: e.eggs.length }); }
+    if (e.done && e.t >= this.eveningDoneAt() + T.eveningHoldTicks && input.any) this.newDay();
+  }
+
+  /** A new day: the coop yard empties, the day's eggs start again, a new task (§3.6.3). */
+  private newDay() {
+    const p = this.progress;
+    p.day++;
+    p.tasksDone = 0;
+    p.dayEggs = [];
+    p.coopHens = 0;
+    this.evening = null;
+    this.dirty = true;
+    this.emit({ type: 'day', day: p.day });
+    this.startTask();
   }
 }

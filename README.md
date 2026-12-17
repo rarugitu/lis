@@ -21,8 +21,8 @@ npm run dev        # http://localhost:5173
 ```
 
 URL switches: `?test` exposes `window.__lis` for the end-to-end tests, `?debug` shows tiles, collision, cover and
-spots (and the arrow keys pan the camera), `?padtest` shows what the browser reports for each controller and what Lis
-makes of it.
+spots, `?padtest` shows what the browser reports for each controller and what Lis makes of it, `?seed=N` fixes the
+random seed, and `?level=1|2|3` sets the counting level (saved; until the parent corner exists).
 
 ## Scripts
 
@@ -42,7 +42,8 @@ The first time, Playwright needs its browser: `npx playwright install chromium`.
 
 A PS5 DualSense (or any standard controller): either stick or the D-pad moves, ✕ and every shoulder button and
 trigger pounce, □ lets one hen out, △ looks in the sack, Options pauses. Keyboard: WASD or arrows, Space, E, Q, Esc.
-The last device to press a button drives the fox.
+The last device to press a button drives the fox. On the glowing gate spot next to the farmer, with hens in the sack,
+✕ (Space) hands the sack over.
 
 ## How it's built
 

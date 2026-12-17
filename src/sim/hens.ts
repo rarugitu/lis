@@ -5,7 +5,7 @@
  * solids). Wandering and fleeing follow Żaba's critters.
  */
 import { T, TICK_HZ } from './tuning.ts';
-import { circleBlocked, clearance, dist, facingOf, moveCircle, type Circle, type Vec } from './geom.ts';
+import { circleBlocked, clearance, dist, facingOf, moveCircle, stepOk, type Circle, type Vec } from './geom.ts';
 import { isCover, type FarmMap, type TilePos } from './map.ts';
 import type { Random } from './rng.ts';
 import type { Fox, Hen, HenState, WorldEvent } from './types.ts';
@@ -51,12 +51,13 @@ function solidsFor(w: HenWorld, h: Hen): Circle[] {
 
 /** Move a hen by up to `step` tiles along (dx, dy) (unit length), sliding around everything; never faster than its cap. */
 function walk(w: HenWorld, h: Hen, dx: number, dy: number, step: number) {
-  const p = moveCircle(w.map, h.x, h.y, dx * step, dy * step, T.henRadius, solidsFor(w, h));
+  const solids = solidsFor(w, h);
+  const p = moveCircle(w.map, h.x, h.y, dx * step, dy * step, T.henRadius, solids);
   let mx = p.x - h.x, my = p.y - h.y;
   const len = Math.hypot(mx, my);
   if (len > step) { mx *= step / len; my *= step / len; }
   const nx = h.x + mx, ny = h.y + my;
-  if (circleBlocked(w.map, nx, ny, T.henRadius) && !circleBlocked(w.map, h.x, h.y, T.henRadius)) return;
+  if (len > step && !stepOk(w.map, h, { x: nx, y: ny }, T.henRadius, solids)) return;
   h.vx = mx; h.vy = my;
   h.x = nx; h.y = ny;
   if (len > 1e-6) face(h, dx, dy);

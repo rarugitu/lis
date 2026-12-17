@@ -121,7 +121,7 @@ export function moveCircle(map: FarmMap, x: number, y: number, dx: number, dy: n
 }
 
 /** A step is fine if it doesn't enter a blocking tile and doesn't go deeper into any solid circle. */
-function stepOk(map: FarmMap, from: Vec, to: Vec, r: number, solids: readonly Circle[]): boolean {
+export function stepOk(map: FarmMap, from: Vec, to: Vec, r: number, solids: readonly Circle[]): boolean {
   if (circleBlocked(map, to.x, to.y, r) && !circleBlocked(map, from.x, from.y, r)) return false;
   for (const c of solids) {
     const d = Math.hypot(to.x - c.x, to.y - c.y);

@@ -16,16 +16,19 @@ function oneHen(x: number, y: number, extra: [number, number, string][] = [], st
 
 /** Random fox input that often chases the nearest hen: a stress test for the hens. */
 function chaser(w: World, rnd: Random) {
-  let stick = { mx: 0, my: 0 }, hold = 0;
+  let stick = { mx: 0, my: 0 }, hold = 0, wander = 0, at = { x: w.fox.x, y: w.fox.y };
   return () => {
     if (hold-- <= 0) {
       hold = rnd.int(5, 60);
+      // Stuck behind a fence or the pond chasing a hen on the far side: wander off for a while.
+      if (dist(at.x, at.y, w.fox.x, w.fox.y) < 0.3) wander = 3;
+      at = { x: w.fox.x, y: w.fox.y };
       const near = [...w.hens].sort((a, b) => dist(a.x, a.y, w.fox.x, w.fox.y) - dist(b.x, b.y, w.fox.x, w.fox.y))[0];
-      if (near && rnd.chance(0.7)) {
+      if (near && wander-- <= 0 && rnd.chance(0.7)) {
         // Screen direction toward the hen (the inverse of screenToGround).
         const gx = near.x - w.fox.x, gy = near.y - w.fox.y, l = Math.hypot(gx, gy) || 1;
         stick = { mx: (gx - gy) / l * Math.SQRT1_2, my: (gx + gy) / l * Math.SQRT1_2 };
-      } else stick = rnd.pick([...Object.values(STICK), { mx: 0, my: 0 }]);
+      } else stick = rnd.pick(Object.values(STICK));
     }
     return input({ ...stick });
   };

@@ -161,9 +161,81 @@ export function makeActorTextures(scene: Phaser.Scene) {
     });
   }
   make('ph-feather', 3, 2, (ctx) => { ctx.fillStyle = c.hen; ctx.fillRect(0, 0, 3, 1); ctx.fillRect(1, 1, 1, 1); });
+  // A small hen icon for the board, the extras and the difference (§3.5).
+  make('ph-hen-icon', 9, 8, (ctx) => {
+    ellipse(ctx, 4, 5, 4, 3, c.henShade); ellipse(ctx, 4, 5, 3, 2, c.hen);
+    ellipse(ctx, 6, 3, 2, 2, c.hen);
+    ctx.fillStyle = c.comb; ctx.fillRect(5, 0, 2, 1);
+    ctx.fillStyle = c.beak; ctx.fillRect(8, 3, 1, 1);
+    ctx.fillStyle = c.eye; ctx.fillRect(6, 2, 1, 1);
+  });
+  // A glow behind extra hens (§3.5.3).
+  make('ph-glow', 13, 12, (ctx) => { ellipse(ctx, 6.5, 6, 6, 6, 'rgba(255,230,90,0.55)'); ellipse(ctx, 6.5, 6, 4, 4, 'rgba(255,240,150,0.6)'); });
+  // The board's dots and empty slots (§3.1.2 ten-frame).
+  make('ph-dot', 7, 7, (ctx) => { ellipse(ctx, 3.5, 3.5, 3, 3, '#4a2c10'); });
+  make('ph-slot', 9, 8, (ctx) => { ctx.fillStyle = '#7a5428'; ctx.fillRect(0, 0, 9, 8); ctx.fillStyle = '#c89a5a'; ctx.fillRect(1, 1, 7, 6); });
+  // Eggs: a plain one and a golden one (§3.6.1).
+  make('ph-egg', 8, 10, (ctx) => { ellipse(ctx, 4, 5.5, 4, 4.5, '#8a7a60'); ellipse(ctx, 4, 5.5, 3, 3.5, '#fbf3e0'); ctx.fillStyle = '#ffffff'; ctx.fillRect(2, 3, 1, 2); });
+  make('ph-egg-gold', 8, 10, (ctx) => { ellipse(ctx, 4, 5.5, 4, 4.5, '#9a6a10'); ellipse(ctx, 4, 5.5, 3, 3.5, '#ffd23a'); ctx.fillStyle = '#fff6c0'; ctx.fillRect(2, 3, 1, 2); });
+  // A star for an exact delivery.
+  make('ph-star', 11, 11, (ctx) => {
+    const rows = ['.....#.....', '....###....', '....###....', '###########', '.#########.', '..#######..', '...#####...', '..###.###..', '.###...###.', '.##.....##.', '...........'];
+    rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '#') { ctx.fillStyle = '#ffd23a'; ctx.fillRect(x, y, 1, 1); } }));
+  });
+  // The farmer (§3.1.1): straw hat, blue overalls. Origin: between the feet.
+  make('ph-farmer', 14, 26, (ctx) => {
+    ctx.fillStyle = '#2a4a80'; ctx.fillRect(4, 16, 3, 10); ctx.fillRect(8, 16, 3, 10);
+    ctx.fillStyle = '#3a64b0'; ctx.fillRect(3, 11, 9, 8);
+    ctx.fillStyle = '#d0503a'; ctx.fillRect(3, 9, 9, 3); ctx.fillRect(1, 10, 2, 6); ctx.fillRect(12, 10, 2, 6);
+    ctx.fillStyle = '#f0c8a0'; ctx.fillRect(4, 3, 7, 6); ctx.fillRect(1, 15, 2, 2); ctx.fillRect(12, 15, 2, 2);
+    ctx.fillStyle = '#2a1a10'; ctx.fillRect(5, 5, 1, 1); ctx.fillRect(9, 5, 1, 1);
+    ctx.fillStyle = '#e8c860'; ctx.fillRect(1, 2, 13, 2); ctx.fillRect(4, 0, 7, 2);
+  });
+  // The give prompt over the fox at the gate (§3.5.1): a sack and an arrow.
+  make('ph-give', 15, 11, (ctx) => {
+    ctx.fillStyle = '#2a1a10'; ctx.fillRect(0, 0, 15, 11);
+    ctx.fillStyle = '#ffd23a'; ctx.fillRect(1, 1, 13, 9);
+    ellipse(ctx, 5, 6, 3, 3, '#a8743c'); ctx.fillStyle = '#5c3a1a'; ctx.fillRect(4, 2, 3, 1);
+    ctx.fillStyle = '#2a1a10'; ctx.fillRect(9, 5, 3, 1); ctx.fillRect(11, 4, 1, 3); ctx.fillRect(12, 5, 1, 1);
+  });
+  // "Press to go on" in the evening: a play triangle.
+  make('ph-next', 11, 11, (ctx) => {
+    ellipse(ctx, 5.5, 5.5, 5.5, 5.5, '#ffd23a');
+    ctx.fillStyle = '#2a1a10';
+    for (let y = 0; y < 5; y++) ctx.fillRect(4, 3 + y, y < 3 ? y + 1 : 5 - y, 1);
+  });
+  // A diamond that glows on the gate spot (§3.5.1).
+  make('ph-gate-glow', TILE_W, TILE_H, (ctx) => diamond(ctx, 0, 'rgba(255,240,120,0.9)'));
   // "!" over an alerted hen (§3.3.2).
   make('ph-alert', 5, 9, (ctx) => {
     ctx.fillStyle = '#2a1a10'; ctx.fillRect(0, 0, 5, 9);
     ctx.fillStyle = '#ffd23a'; ctx.fillRect(1, 1, 3, 4); ctx.fillRect(1, 6, 3, 2);
   });
+}
+
+/** 3×5 pixel digits and signs for the placeholder board and HUD (kids read digits, not words). */
+const GLYPHS: Record<string, string> = {
+  '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111',
+  '4': '101101111001001', '5': '111100111001111', '6': '111100111101111', '7': '111001010010010',
+  '8': '111101111101111', '9': '111101111001111', '+': '000010111010000', '-': '000000111000000',
+};
+export const GLYPH_W = 5;
+export const GLYPH_H = 7;
+
+/** glyph-<ch>: a white 3×5 glyph with a dark outline, 5×7 pixels; tint it for colour. */
+export function makeGlyphTextures(scene: Phaser.Scene) {
+  if (scene.textures.exists('glyph-0')) return;
+  for (const [ch, bits] of Object.entries(GLYPHS)) {
+    const t = scene.textures.createCanvas(`glyph-${ch}`, GLYPH_W, GLYPH_H);
+    if (!t) continue;
+    const ctx = t.context;
+    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < 3 && y < 5 && bits[y * 3 + x] === '1';
+    ctx.fillStyle = '#2a1a10';
+    for (let y = -1; y <= 5; y++) for (let x = -1; x <= 3; x++) {
+      if (!on(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => on(x + dx, y + dy))) ctx.fillRect(x + 1, y + 1, 1, 1);
+    }
+    ctx.fillStyle = '#ffffff';
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) if (on(x, y)) ctx.fillRect(x + 1, y + 1, 1, 1);
+    t.refresh();
+  }
 }

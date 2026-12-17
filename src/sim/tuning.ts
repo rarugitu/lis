@@ -106,4 +106,22 @@ export const T = {
   releaseDistance: 0.65,
   /** Sack size stages: the largest hen count of stages 1 and 2 (§3.4.2: 1–4, 5–8, 9–12). */
   sackStages: [4, 8] as const,
+
+  // ---- Tasks, delivery and the day (§3.1, §3.5, §3.6, task T07) ----
+  /** Standing this close to the middle of the gate tile counts as standing on the gate spot (§3.5.1). */
+  gateRadius: 0.7,
+  /** The farmer is a solid circle at his spot. */
+  farmerRadius: 0.35,
+  /** After the last hen is counted, the farmer pauses this long before saying how it went. */
+  verdictDelay: s(0.6),
+  /** How long the board shows the outcome (§3.5.3). */
+  verdictTicks: s(2),
+  /** Too many or too few: the hens going back into the sack (D4). */
+  sackBackTicks: s(0.8),
+  /** Exactly: the hens run into the coop, celebration and the egg (§3.5.3, §3.6.1). */
+  celebrateTicks: s(3),
+  /** The evening scene counts the day's eggs one per this (§3.6.3). */
+  eveningEggStep: s(0.8),
+  /** After the last egg, the evening waits this long before a button starts the next day. */
+  eveningHoldTicks: s(1.5),
 } as const;
