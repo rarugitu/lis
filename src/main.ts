@@ -14,6 +14,8 @@ const seed = params.has('seed') ? Number(params.get('seed')) >>> 0 : undefined;
 const lv = Number(params.get('level'));
 const level = lv === 1 || lv === 2 || lv === 3 ? lv : undefined;
 const app = new App({ version: __APP_VERSION__, dev: import.meta.env.DEV, seed, level });
+// Generate every sound in small slices while the game starts (T13, D39); it plays after the first gesture.
+void app.audio.init().catch((e) => console.warn('audio init failed', e));
 
 const game = new Phaser.Game({
   type: Phaser.WEBGL,
@@ -23,7 +25,7 @@ const game = new Phaser.Game({
   pixelArt: true,
   backgroundColor: '#2f5a2a',
   scale: { mode: Phaser.Scale.NONE, width: T.viewW, height: T.viewH },
-  // We read controllers, keys and touches ourselves (src/input/), and will play audio ourselves (src/audio/).
+  // We read controllers, keys and touches ourselves (src/input/), and play audio ourselves (src/audio/).
   input: { gamepad: false, keyboard: false, mouse: true, touch: false },
   audio: { noAudio: true },
   fps: { target: 60, smoothStep: true },

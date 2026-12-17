@@ -7,6 +7,10 @@ dev-dist/
 .vite/
 *.tsbuildinfo
 
+# ---- Sound previews (`npm run sounds:preview`) ----
+art/preview/sounds/
+art/preview/sounds.html
+
 # ---- Tests ----
 test-results/
 playwright-report/
