@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- iPad: full screen, no pinch or double-tap zoom (PRD §5). -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Lis</title>
+  <meta name="description" content="Lis: a fox catches the farmer's runaway hens and brings back exactly the number asked for. A counting game for young kids.">
+  <meta name="theme-color" content="#2f5a2a">
+  <!-- Added to the Home Screen, Lis opens full screen like an app (PRD §7). -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Lis">
+  <!-- Privacy (CLAUDE.md, D69): everything comes from our own site. GitHub Pages can't send headers, so the policy is a
+       meta tag. data: and blob: images are the textures Phaser makes in the page; nothing runs WebAssembly or workers
+       other than the service worker. tests/e2e/privacy.spec.ts fails on any violation or request to another origin. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #2f5a2a; image-rendering: pixelated; }
+    /* Fingers play, they don't scroll, zoom, select text or open callouts (PRD §5). */
+    html, body, canvas { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    body.no-cursor, body.no-cursor * { cursor: none; }
+    #game { display: contents; }
+    canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+    noscript { color: #fbf7ef; font: 16px system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <noscript>Lis needs JavaScript.</noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

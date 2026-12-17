@@ -1,0 +1,20 @@
+{
+  "colors": {
+    "ink": "#2a2238", "ink-2": "#4b405c", "white": "#fffbf2", "cream": "#f6e7c8",
+    "grass-0": "#2f6b3c", "grass-1": "#3f8f42", "grass-2": "#5cae4a", "grass-3": "#8acb5c", "grass-4": "#c3e57f",
+    "forest-0": "#1c3b33", "forest-1": "#275343", "forest-2": "#356d4c", "forest-3": "#4a8a55",
+    "earth-0": "#5a3a2c", "earth-1": "#7f5337", "earth-2": "#a8744a", "earth-3": "#c99a66",
+    "sand-0": "#d4ad78", "sand-1": "#e6c793", "sand-2": "#f3e0b4",
+    "yard-0": "#9c8068", "yard-1": "#bea184", "yard-2": "#d6bf9f",
+    "wheat-0": "#b98a2e", "wheat-1": "#dcab3f", "wheat-2": "#f2cc5c", "wheat-3": "#fbe8a2",
+    "wood-0": "#4b2e2b", "wood-1": "#7b4a33", "wood-2": "#a96c43", "wood-3": "#d39b62", "wood-4": "#ecc48f",
+    "stone-0": "#595d6e", "stone-1": "#878b9b", "stone-2": "#b5b9c4", "stone-3": "#dfe2e6",
+    "water-0": "#2b5d94", "water-1": "#3d85c6", "water-2": "#63afe3", "water-3": "#b3e3f7",
+    "red-0": "#8c2e3a", "red-1": "#c9443f", "red-2": "#ef6b58",
+    "orange": "#f39a3c", "yellow": "#ffd94a", "pink": "#f6a3c1", "purple": "#9a7ad6", "lilac": "#d7c4f7",
+    "fox-0": "#9e3f1c", "fox-1": "#dc6427", "fox-2": "#f6944a", "fox-3": "#ffc489",
+    "blue-0": "#2f4a8a", "blue-1": "#4775c9", "blue-2": "#86b0ec",
+    "skin-0": "#b8705a", "skin-1": "#e9a47e", "skin-2": "#f9d0ab"
+  },
+  "shadow": { "color": "#2a2238", "alpha": 0.3 }
+}

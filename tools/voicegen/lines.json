@@ -1,0 +1,38 @@
+{
+  "_comment": "Every voice line of the farmer (PRD §6, §7 voice clips, D2, task T14). Line ids are stable: the game's manifest and code refer to them. 'pl'/'en' is the exact text the engine speaks. 'sample' is the listening-test set (§10).",
+  "voice": {
+    "_comment": "VoxCPM2 voice design (D14): the description is put in parentheses before the text. Nobody's real voice is recorded or copied.",
+    "description": {
+      "pl": "A warm, friendly middle-aged male farmer, a native Polish speaker, with a kind, gentle, cheerful voice, speaking slowly and clearly to a small child",
+      "en": "A warm, friendly middle-aged male farmer with a kind, gentle, cheerful voice, speaking slowly and clearly to a small child"
+    }
+  },
+  "sample": { "pl": ["num-3", "num-4", "num-5", "num-6", "num-9", "exactly", "hello"], "en": ["hello"] },
+  "lines": [
+    {"id": "num-1", "kind": "count", "pl": "Jeden.", "en": "One."},
+    {"id": "num-2", "kind": "count", "pl": "Dwa.", "en": "Two."},
+    {"id": "num-3", "kind": "count", "pl": "Trzy.", "en": "Three."},
+    {"id": "num-4", "kind": "count", "pl": "Cztery.", "en": "Four."},
+    {"id": "num-5", "kind": "count", "pl": "Pięć.", "en": "Five."},
+    {"id": "num-6", "kind": "count", "pl": "Sześć.", "en": "Six."},
+    {"id": "num-7", "kind": "count", "pl": "Siedem.", "en": "Seven."},
+    {"id": "num-8", "kind": "count", "pl": "Osiem.", "en": "Eight."},
+    {"id": "num-9", "kind": "count", "pl": "Dziewięć.", "en": "Nine."},
+    {"id": "num-10", "kind": "count", "pl": "Dziesięć.", "en": "Ten."},
+    {"id": "num-11", "kind": "count", "pl": "Jedenaście.", "en": "Eleven."},
+    {"id": "num-12", "kind": "count", "pl": "Dwanaście.", "en": "Twelve."},
+    {"id": "task-3", "kind": "task", "pl": "Trzy kury!", "en": "Three hens!"},
+    {"id": "task-4", "kind": "task", "pl": "Cztery kury!", "en": "Four hens!"},
+    {"id": "task-5", "kind": "task", "pl": "Pięć kur!", "en": "Five hens!"},
+    {"id": "task-6", "kind": "task", "pl": "Sześć kur!", "en": "Six hens!"},
+    {"id": "task-7", "kind": "task", "pl": "Siedem kur!", "en": "Seven hens!"},
+    {"id": "task-8", "kind": "task", "pl": "Osiem kur!", "en": "Eight hens!"},
+    {"id": "task-9", "kind": "task", "pl": "Dziewięć kur!", "en": "Nine hens!"},
+    {"id": "task-10", "kind": "task", "pl": "Dziesięć kur!", "en": "Ten hens!"},
+    {"id": "exactly", "kind": "outcome", "pl": "Dokładnie!", "en": "Exactly!"},
+    {"id": "too-many", "kind": "outcome", "pl": "Za dużo!", "en": "Too many!"},
+    {"id": "too-few", "kind": "outcome", "pl": "Za mało!", "en": "Too few!"},
+    {"id": "hello", "kind": "greeting", "pl": "Dzień dobry, lisku!", "en": "Good morning, little fox!"},
+    {"id": "goodbye", "kind": "goodbye", "pl": "Dobranoc, lisku!", "en": "Good night, little fox!"}
+  ]
+}
