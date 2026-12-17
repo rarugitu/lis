@@ -1,9 +1,13 @@
 /**
  * Browser platform glue: whole-number scaling of the picture (PRD §4 "Resolution"), mouse pointer,
- * Screen Wake Lock (§7 "Screen awake"), fullscreen, install prompt and visibility. Ported from Żaba.
+ * Screen Wake Lock (§7 "Screen awake"), fullscreen, install prompt, visibility and the iPad's safe area (task T16).
+ * Ported from Żaba.
  */
 import { T } from '../sim/tuning.ts';
-import { isTablet, tabletEnv } from '../input/touch.ts';
+import { insetsToGame, isTablet, safeArea, tabletEnv, type Insets } from '../input/touch.ts';
+
+/** How long the mouse pointer stays after the mouse stops (task T16). */
+export const CURSOR_HIDE_MS = 2000;
 
 export interface View {
   /** Physical pixels per game pixel. */
@@ -40,6 +44,8 @@ export class Platform {
   viewW: number = T.viewW;
   viewH: number = T.viewH;
   private canvas: HTMLCanvasElement | null = null;
+  /** Reads `env(safe-area-inset-*)`: an invisible box padded by the insets. */
+  private safeProbe: HTMLElement | null = null;
   private cursorTimer = 0;
   private wakeLock: { release: () => Promise<void> } | null = null;
   private wantWake = false;
@@ -52,6 +58,11 @@ export class Platform {
   attach(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     canvas.style.imageRendering = 'pixelated';
+    const probe = this.safeProbe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;'
+      + 'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+    document.body.appendChild(probe);
     const fit = () => this.fit();
     window.addEventListener('resize', fit);
     // Moving the window to another screen changes devicePixelRatio.
@@ -65,7 +76,7 @@ export class Platform {
     window.addEventListener('mousemove', () => {
       document.body.classList.remove('no-cursor');
       clearTimeout(this.cursorTimer);
-      this.cursorTimer = window.setTimeout(() => document.body.classList.add('no-cursor'), 2000);
+      this.cursorTimer = window.setTimeout(() => document.body.classList.add('no-cursor'), CURSOR_HIDE_MS);
     });
     document.body.classList.add('no-cursor');
     // A long press on a tablet opens system popups (copy, translate, look up) in spite of user-select: none.
@@ -85,6 +96,9 @@ export class Platform {
     const dpr = window.devicePixelRatio || 1;
     const r = computeScale(window.innerWidth, window.innerHeight, dpr);
     this.scale = r.scale;
+    // The safe area before the layout that uses it (the touch controls, task T16). It changes only with the
+    // window's size (turning the iPad), which lays the controls out again.
+    Object.assign(safeArea, this.measureSafe(r.scale / dpr));
     if (r.viewW !== this.viewW || r.viewH !== this.viewH) {
       this.viewW = r.viewW;
       this.viewH = r.viewH;
@@ -92,6 +106,13 @@ export class Platform {
     }
     this.canvas.style.width = `${r.cssWidth}px`;
     this.canvas.style.height = `${r.cssHeight}px`;
+  }
+
+  /** The safe area in game pixels (`k`: CSS pixels per game pixel); see `safeArea` in src/input/touch.ts. */
+  private measureSafe(k: number): Insets {
+    if (!this.safeProbe) return { top: 0, right: 0, bottom: 0, left: 0 };
+    const cs = getComputedStyle(this.safeProbe);
+    return insetsToGame({ top: parseFloat(cs.paddingTop), right: parseFloat(cs.paddingRight), bottom: parseFloat(cs.paddingBottom), left: parseFloat(cs.paddingLeft) }, k);
   }
 
   /** Map a mouse event to picture coordinates (0..viewW, 0..viewH), or null if outside. */

@@ -19,6 +19,7 @@ import type { Prompts } from '../input/input.ts';
 import { deliverySackHens, farmerAnim, sackVariant } from './anims.ts';
 import { pickFrame, pointOf, showFrame } from './sheets.ts';
 import { panel, promptFrame, promptVariant, setUi, sizePanel, uiFrame, uiImage } from './ui-art.ts';
+import { calm } from './fx.ts';
 
 /** World-space overlays: above every character, below the screen HUD. */
 export const D_BOARD = 900_000;
@@ -26,6 +27,12 @@ export const D_BOARD = 900_000;
 /** A ten-frame cell (the ui-slot frame) and the room round the board's contents. */
 const CELL = 12;
 const PAD = 6;
+
+/**
+ * The empty slots of a "too few" blink this long on and this long off: 2 flashes a second, under the 3 that is the
+ * limit for anything flashing (task T16).
+ */
+export const BLINK_MS = 250;
 
 export class BoardView {
   private panel: Phaser.GameObjects.NineSlice;
@@ -46,8 +53,10 @@ export class BoardView {
   /** Top-left of the board, world pixels. */
   private x0: number;
   private y0: number;
+  private scene: Phaser.Scene;
 
   constructor(scene: Phaser.Scene, world: World) {
+    this.scene = scene;
     const f = toScreen(world.farmer.x, world.farmer.y);
     this.x0 = Math.round(f.x + 10);
     this.y0 = Math.round(f.y - 64);
@@ -89,7 +98,7 @@ export class BoardView {
 
     // The ten-frame: N slots in rows of five. Each shows a dot until the farmer puts a hen on it.
     const back = d?.phase === 'back' ? 1 - d.phaseT / T.sackBackTicks : 1;
-    const blink = slots && d?.phase === 'verdict' && d.outcome.kind === 'too-few' && Math.floor(time / 250) % 2 === 0;
+    const blink = slots && d?.phase === 'verdict' && d.outcome.kind === 'too-few' && Math.floor(time / BLINK_MS) % 2 === 0;
     const gridY = this.y0 + (h - rows * CELL) / 2;
     for (let i = 0; i < this.marks.length; i++) {
       const cx = gridX + (i % 5) * CELL + CELL / 2, cy = gridY + Math.floor(i / 5) * CELL + CELL / 2;
@@ -116,12 +125,14 @@ export class BoardView {
     // The outcome over the board: a star and the egg for exactly N. A wrong one shows the difference as a sign, a
     // digit and hens on levels 1 and 2, only "too many" (arrow up) or "too few" (arrow down) on level 3 (§6).
     const cx = Math.round(this.x0 + w / 2), top = this.y0 - 14;
+    // The star, the egg and level 3's arrow bob; reduce motion keeps them still (D63, D66).
+    const bob = calm(this.scene) ? 0 : 1;
     const verdict = d && (d.phase === 'verdict' || d.phase === 'celebrate' || d.phase === 'back');
     const exact = verdict && d!.outcome.kind === 'exact';
-    this.star.setVisible(!!exact).setPosition(cx - 14, top - Math.round(Math.abs(Math.sin(time / 220)) * 2));
+    this.star.setVisible(!!exact).setPosition(cx - 14, top - Math.round(Math.abs(Math.sin(time / 220)) * 2 * bob));
     const reward = d?.phase === 'celebrate' ? d.reward : null;
     this.egg.setVisible(!!reward).setFrame(uiFrame('ui-egg-big', reward === 'golden' ? 'golden' : 'egg'))
-      .setPosition(cx + 14, top - 4 - Math.round(Math.abs(Math.sin(time / 180)) * 4));
+      .setPosition(cx + 14, top - 4 - Math.round(Math.abs(Math.sin(time / 180)) * 4 * bob));
     const fb = verdict && !exact && d!.phase !== 'celebrate' ? wrongFeedback(world.level, d!.outcome) : null;
     this.feedback = fb;
     if (fb?.kind === 'difference') {
@@ -136,7 +147,7 @@ export class BoardView {
       this.diff.hide();
       for (const img of this.diffHens) img.setVisible(false);
     }
-    const bounce = Math.round(Math.abs(Math.sin(time / 160)) * 3) * (fb?.kind === 'mark' && fb.tooMany ? -1 : 1);
+    const bounce = Math.round(Math.abs(Math.sin(time / 160)) * 3 * bob) * (fb?.kind === 'mark' && fb.tooMany ? -1 : 1);
     this.mark.setVisible(fb?.kind === 'mark').setFrame(uiFrame('ui-mark', fb?.kind === 'mark' && fb.tooMany ? 'many' : 'few'))
       .setPosition(cx, top - 6 + bounce).setAlpha(back);
   }
@@ -194,7 +205,8 @@ export class FarmerView {
       const sx = fx + (fox.x - fx) * k, sy = fy + (fox.y - fy) * k;
       const sp = toScreen(sx, sy);
       const variant = sackVariant(sackStage(hens)) ?? 'empty';
-      showFrame(this.sack, 'fox-sack', pickFrame('fox-sack', variant === 'empty' ? 'still' : 'wriggle', now, 'S', variant));
+      // It wriggles while it holds hens; reduce motion keeps it still (D66).
+      showFrame(this.sack, 'fox-sack', pickFrame('fox-sack', variant === 'empty' || calm(this.img.scene) ? 'still' : 'wriggle', now, 'S', variant));
       this.sack.setPosition(Math.round(sp.x), Math.round(sp.y - Math.sin(k * Math.PI) * 10)).setDepth(depthKey(sx, sy));
     }
     // The hen in his hand on its way to the board.
@@ -217,12 +229,14 @@ export class GateView {
   private bubble: Phaser.GameObjects.Image;
   private button: Phaser.GameObjects.Image;
   private prompts: () => Prompts;
+  private scene: Phaser.Scene;
   /** The prompt shown (tests): the family, or null when hidden or on touch. */
   shown: { family: string | null } | null = null;
   constructor(scene: Phaser.Scene, world: World, prompts: () => Prompts = () => 'keys') {
     const g = world.map.spots.gate;
     const p = toScreen(g.x + 0.5, g.y + 0.5);
     this.prompts = prompts;
+    this.scene = scene;
     this.glow = uiImage(scene, Math.round(p.x), Math.round(p.y), 'ui-gate').setDepth(-999_999);
     this.bubble = uiImage(scene, 0, 0, 'ui-give', 'prompt').setDepth(D_BOARD);
     this.button = uiImage(scene, 0, 0, 'ui-prompt', 'keys', 'south').setDepth(D_BOARD + 0.5);
@@ -233,7 +247,7 @@ export class GateView {
     this.glow.setAlpha((hasHens ? 0.6 : 0.25) + (hasHens ? 0.35 : 0.1) * Math.sin(time / 220));
     const f = toScreen(world.fox.x, world.fox.y);
     const family = promptVariant(this.prompts());
-    const x = Math.round(f.x), y = Math.round(f.y - 24 - Math.abs(Math.sin(time / 200)) * 3);
+    const x = Math.round(f.x), y = Math.round(f.y - 24 - (calm(this.scene) ? 0 : Math.abs(Math.sin(time / 200)) * 3));
     this.bubble.setVisible(give).setPosition(x, y).setFrame(uiFrame('ui-give', family ? 'prompt' : 'plain'));
     // The button sits in the bubble's round spot: (9, 10) in the 44×24 frame anchored at (22, 23).
     this.button.setVisible(give && !!family).setPosition(x - 13, y - 13);

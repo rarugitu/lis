@@ -60,3 +60,20 @@ export const store = {
   loadProgress(): Progress { return sanitizeProgress(read(KEY.progress)); },
   saveProgress(p: Progress) { write(KEY.progress, p); },
 };
+
+/** The parts of `navigator.storage` that `requestPersistence` uses (a fake in tests). */
+export interface PersistApi { persisted?: () => Promise<boolean>; persist?: () => Promise<boolean> }
+
+/**
+ * Ask the browser to keep Lis's data (task T16, D65): the eggs and settings in local storage and the offline game in
+ * the service worker's cache, so Safari's clean-up of little-used sites doesn't take them. Asked once per launch,
+ * only when not granted yet. Chrome, Edge and Safari decide by themselves without asking anyone; Firefox may ask the
+ * grown-up once. Resolves to whether the data is kept; never throws.
+ */
+export async function requestPersistence(api: PersistApi | undefined = globalThis.navigator?.storage): Promise<boolean> {
+  try {
+    if (!api?.persist) return false;
+    if (await api.persisted?.()) return true;
+    return await api.persist();
+  } catch { return false; }
+}

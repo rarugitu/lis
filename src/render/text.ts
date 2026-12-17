@@ -6,7 +6,7 @@
  *   preloadFont(scene) in preload(), registerFont(scene) in create() (src/render/ui-art.ts does both),
  *   then addText(scene, x, y, 'Zażółć gęślą jaźń'), textWidth(scene, s), wrap(scene, s, maxW).
  */
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import palette from '../../art/palette.json';
 import { ASSET_BASE } from './scenery.ts';
 
@@ -23,18 +23,27 @@ export function preloadFont(scene: Phaser.Scene): void {
   if (!scene.cache.json.exists('font.json')) scene.load.json('font.json', `${ASSET_BASE}font.json`);
 }
 
+/**
+ * Register the font as a fixed-cell bitmap font with each glyph's own advance (what Phaser's RetroFont parser builds,
+ * done here so this module needs no Phaser at import time and stays usable from unit-tested code).
+ */
 export function registerFont(scene: Phaser.Scene): void {
   if (scene.cache.bitmapFont.exists(FONT_KEY)) return;
   const json = scene.cache.json.get('font.json') as FontJson;
-  const entry = Phaser.GameObjects.RetroFont.Parse(scene, {
-    image: 'font', width: json.cellW, height: json.cellH, chars: json.chars, charsPerRow: json.perRow,
-    offset: { x: 0, y: 0 }, spacing: { x: 0, y: 0 }, lineSpacing: (json.lineHeight ?? json.cellH + 1) - json.cellH,
-  } as unknown as Phaser.Types.GameObjects.BitmapText.RetroFontConfig) as unknown as { data: Phaser.Types.GameObjects.BitmapText.BitmapFontData; texture: string; frame: null };
+  const frame = scene.textures.getFrame('font');
+  const tw = frame.source.width, th = frame.source.height;
+  const w = json.cellW, h = json.cellH;
+  const chars: Record<number, unknown> = {};
   [...json.chars].forEach((ch, i) => {
-    const c = entry.data.chars[ch.charCodeAt(0)];
-    if (c) (c as unknown as { xAdvance: number }).xAdvance = json.advance[i] ?? json.cellW;
+    const x = (i % json.perRow) * w, y = Math.floor(i / json.perRow) * h;
+    chars[ch.charCodeAt(0)] = {
+      x, y, width: w, height: h, centerX: Math.floor(w / 2), centerY: Math.floor(h / 2), xOffset: 0, yOffset: 0,
+      xAdvance: json.advance[i] ?? w, data: {}, kerning: {},
+      u0: (frame.cutX + x) / tw, v0: 1 - (frame.cutY + y) / th, u1: (frame.cutX + x + w) / tw, v1: 1 - (frame.cutY + y + h) / th,
+    };
   });
-  scene.cache.bitmapFont.add(FONT_KEY, entry);
+  const data = { retroFont: true, font: 'font', size: w, lineHeight: json.lineHeight ?? h + 1, chars };
+  scene.cache.bitmapFont.add(FONT_KEY, { data, frame: null, texture: 'font' });
 }
 
 /** Line height of the font in pixels. */

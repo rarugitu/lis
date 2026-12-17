@@ -15,6 +15,7 @@ import { T } from '../sim/tuning.ts';
 import { cornerBoard, frameCell, frameRows, jumble, levelRules, type CornerBoard } from '../sim/levels.ts';
 import type { Prompts } from '../input/input.ts';
 import { Digits } from './digits.ts';
+import { calm } from './fx.ts';
 import { edgeHens, houseIcon, type EdgeIcon, type Rect, type View } from './neverlost.ts';
 import { panel, pointerVariant, promptFrame, promptVariant, setUi, sizePanel, uiFrame, uiFrameAt, uiImage } from './ui-art.ts';
 
@@ -204,7 +205,9 @@ export class Hud {
     const place = (img: Phaser.GameObjects.Image, e: EdgeIcon | null, kind: 'hen' | 'house', i: number) => {
       img.setVisible(!!e);
       if (!e) return;
-      img.setFrame(uiFrameAt('ui-pointer', pointerVariant(kind, e.angle), 'bob', time + i * 170)).setPosition(e.x, e.y);
+      // The nub bobs toward what it shows; reduce motion keeps it still (D63, D66).
+      const v = pointerVariant(kind, e.angle);
+      img.setFrame(calm(this.scene) ? uiFrame('ui-pointer', v, 'bob', 0) : uiFrameAt('ui-pointer', v, 'bob', time + i * 170)).setPosition(e.x, e.y);
     };
     this.edgeBadges.forEach((b, i) => place(b, this.edges[i] ?? null, 'hen', i));
     place(this.house, this.houseAt, 'house', 3);

@@ -8,7 +8,7 @@ import { InputManager } from '../input/input.ts';
 import { Platform } from './platform.ts';
 import { World } from '../sim/world.ts';
 import type { Level } from '../sim/delivery.ts';
-import { store, type Settings } from './storage.ts';
+import { requestPersistence, store, type Settings } from './storage.ts';
 import { pickTap, TapMove, type TapGoal } from '../sim/tapmove.ts';
 import type { Vec } from '../sim/geom.ts';
 import { AudioEngine } from '../audio/engine.ts';
@@ -55,6 +55,8 @@ export class App {
   readonly inputSeen = { pounce: 0, release: 0, sack: 0, back: 0, pause: 0, any: 0 };
   /** Tap-to-move on the iPad (§5, D8, task T09): steers the fox toward a tapped spot, hen or the gate. */
   readonly tapMove = new TapMove();
+  /** Does the browser keep Lis's data for good (task T16, D65)? null until it has answered. */
+  persisted: boolean | null = null;
   /** World events since the renderer last took them (several ticks can run in one frame). */
   private pending: WorldEvent[] = [];
   private acc = 0;
@@ -72,6 +74,8 @@ export class App {
     if (opts.title === false) this.screen = 'play';
     // Chromium counts a controller press as a gesture only inside the game's own polling: unlock the sound there.
     this.input.onGesture = () => { void this.audio.resume(); };
+    // Keep the eggs and the offline game safe from the browser's clean-up (§7, task T16, D65).
+    if (!opts.dev) void requestPersistence().then((p) => { this.persisted = p; });
   }
 
   /** Change the music, effects or voice volume (0–1) and save it. */

@@ -34,10 +34,31 @@ meta tag in Żaba's `index.html`.
 ## Acceptance criteria
 
 - [ ] After one online visit, Lis installs and plays a full day with the network off (desktop and iPad).
-- [ ] 60 fps on the reference iPad during a busy chase (owner confirms on hardware; numbers in the PR).
-- [ ] The full e2e suite passes in CI.
-- [ ] No request to any other origin (e2e network log check).
-- [ ] `https://lis.pieszy.dev` serves the release over HTTPS.
+  Desktop: done, `tests/e2e/offline.spec.ts` stops the server and plays a full day. iPad: the owner's check on the
+  reference iPad ([release checklist](../release-checklist.md) §4).
+- [ ] 60 fps on the reference iPad during a busy chase (owner confirms on hardware; numbers in the PR). Here:
+  `tests/e2e/perf.spec.ts` (15 hens, fox, farmer, effects) ran at 59.4 fps in the software-rendered test browser.
+- [ ] The full e2e suite passes in CI. It passes locally with the CI command (`npm run test:e2e`); tick when the
+  pull request's `ci` check is green.
+- [x] No request to any other origin (e2e network log check): `tests/e2e/privacy.spec.ts`.
+- [ ] `https://lis.pieszy.dev` serves the release over HTTPS. `deploy.yml` is ready; the DNS and Pages settings are
+  the owner's ([release checklist](../release-checklist.md) §3).
+
+## Status (T16)
+
+Done here: precache of every built file with a build-time size check (`npm run size`: first download 2.0 MB
+before the voice clips, limit 10 MB), navigations to `privacy.html` offline, persistent storage (D65), reduce motion
+in the farm (D66), the iPad's safe area for the touch controls (D67), a tighter CSP (D69), `privacy.html` brought up
+to date, version 1.0.0, the README, [release notes](../release-notes/v1.0.0.md) and the owner's
+[release checklist](../release-checklist.md). New end-to-end tests: `game.spec.ts` (a full day with a fake pad,
+settings persistence), `offline.spec.ts` (a full day offline), `platform.spec.ts`, `privacy.spec.ts`,
+`perf.spec.ts`; the touch-only task is `ipad.spec.ts` (T09).
+
+Left for the owner: the voice clips (`tools/voicegen/README.md`), the DNS and Pages setup, the checks on the real
+iPad (installed offline, safe area, 60 fps), and the `v1.0.0` tag after the merge.
+
+Follow-ups after the UI art (T12) is merged: the HUD's egg totals and the menus' back arrow could also keep to
+the safe area (`safeArea` in `src/input/touch.ts`); the screenshots in the README and the manifest.
 
 ## Tests
 
