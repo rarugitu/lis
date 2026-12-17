@@ -57,7 +57,10 @@ export class App {
     this.lastInput = input;
     for (const k of ['pounce', 'release', 'sack', 'back', 'pause', 'any'] as const) if (input[k]) this.inputSeen[k]++;
     this.world.tick(input);
-    for (const e of this.world.events) this.pending.push(e);
+    for (const e of this.world.events) {
+      this.pending.push(e);
+      if (e.type === 'catch') this.input.rumble('catch'); // soft rumble on a catch (§5)
+    }
     if (this.pending.length > 1000) this.pending.splice(0, this.pending.length - 1000); // nobody is reading
   }
 

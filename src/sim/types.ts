@@ -66,8 +66,10 @@ export interface Fox {
   pounce: Pounce | null;
   /** A pounce pressed while pouncing or shaking: it starts as soon as the fox can (§3.2.2, task T04). */
   buffered: boolean;
-  /** Hens in the sack (T06). */
+  /** Hens in the sack (§3.4). */
   sack: number;
+  /** Ticks until the next hen may be released (`release_cooldown`, §3.4.5). */
+  releaseWait: number;
 }
 
 /**
@@ -116,4 +118,13 @@ export type WorldEvent =
   /** A hen ducked into cover: the leaves rustle (§3.3.3). */
   | { type: 'hide'; henId: number; x: number; y: number }
   /** A new hen wandered in from the forest edge (§3.3.1). */
-  | { type: 'hen-enter'; henId: number };
+  | { type: 'hen-enter'; henId: number }
+  /** A pounce caught a hen: it popped into the sack, which now holds `sack` (cluck, feathers, rumble; §3.3.4). */
+  | { type: 'catch'; henId: number; x: number; y: number; sack: number }
+  /** A pounce landed on a hen but the sack is full: the hen bounced off (§3.4.3). */
+  | { type: 'sack-full'; henId: number; x: number; y: number }
+  /** One hen let out of the sack, which now holds `sack` (§3.4.5). */
+  | { type: 'release'; henId: number; x: number; y: number; sack: number }
+  /** The sack view opened (the world freezes) or closed (§3.4.4). */
+  | { type: 'sack-open'; sack: number }
+  | { type: 'sack-close' };

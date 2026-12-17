@@ -7,6 +7,7 @@ import type Phaser from 'phaser';
 import type { Fox, Hen } from '../sim/types.ts';
 import type { FarmMap } from '../sim/map.ts';
 import { T } from '../sim/tuning.ts';
+import { sackStage } from '../sim/fox.ts';
 import { depthKey, toScreen } from './iso.ts';
 import { BOXES } from './placeholders.ts';
 
@@ -24,10 +25,15 @@ export class FoxView {
   readonly body: Phaser.GameObjects.Image;
   readonly nose: Phaser.GameObjects.Image;
   readonly tail: Phaser.GameObjects.Image;
+  /** The sack on the fox's back: hidden when empty, three sizes (§3.4.1, §3.4.2). */
+  readonly sack: Phaser.GameObjects.Image;
+  /** Ticks left of the sack's bulge after a full-sack pounce (§3.4.3). */
+  bulge = 0;
 
   constructor(scene: Phaser.Scene) {
     this.shadow = scene.add.image(0, 0, 'ph-shadow');
     this.tail = scene.add.image(0, 0, 'ph-tail').setOrigin(0.5, 0.7);
+    this.sack = scene.add.image(0, 0, 'ph-sack-1').setOrigin(0.5, 1);
     this.body = scene.add.image(0, 0, 'ph-fox').setOrigin(0.5, 0.85);
     this.nose = scene.add.image(0, 0, 'ph-nose');
   }
@@ -47,6 +53,17 @@ export class FoxView {
     this.nose.setPosition(Math.round(at.x + head.x) + wob, Math.round(at.y - 6 + head.y * 1.4) - bob).setDepth(d + (head.y >= 0 ? EPS : -EPS));
     const tail = screenOffset(-f.dirX * 0.38, -f.dirY * 0.38);
     this.tail.setPosition(Math.round(at.x + tail.x), Math.round(at.y - 3 + tail.y) - bob + Math.round(Math.sin(time / 180))).setDepth(d + (tail.y >= 0 ? EPS : -EPS));
+    const stage = sackStage(f.sack);
+    this.sack.setVisible(stage > 0);
+    if (stage > 0) {
+      // On its back: behind the body when the fox faces down the screen, in front when it faces up. It wiggles.
+      const back = screenOffset(-f.dirX * 0.2, -f.dirY * 0.2);
+      const wiggle = Math.round(Math.sin(time / 140 + f.sack) * (time % 2000 < 500 ? 1 : 0));
+      if (this.bulge > 0) this.bulge--;
+      this.sack.setTexture(`ph-sack-${stage}`).setScale(this.bulge > 0 ? 1.25 : 1)
+        .setPosition(Math.round(at.x + back.x) + wiggle + wob, Math.round(at.y - 5 + back.y) - bob)
+        .setDepth(d + (back.y >= 0 ? 1.5 * EPS : -1.5 * EPS));
+    }
   }
 }
 

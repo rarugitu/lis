@@ -96,4 +96,14 @@ export const T = {
   henEntryInterval: s(0.5),
   /** At the start, hens are spread at least this far from the fox. */
   henStartMinFoxDistance: 7,
+
+  // ---- Catching and the sack (§3.2.2, §3.4, task T06) ----
+  /** A pounce catches a hen whose centre is this close to where the fox lands ("on or next to", task T06). */
+  catchRadius: 0.75,
+  /** The short pause after a catch while the hen goes into the sack. */
+  catchTicks: s(0.25),
+  /** A released hen appears this far behind the fox, tiles. */
+  releaseDistance: 0.65,
+  /** Sack size stages: the largest hen count of stages 1 and 2 (§3.4.2: 1–4, 5–8, 9–12). */
+  sackStages: [4, 8] as const,
 } as const;

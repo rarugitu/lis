@@ -53,7 +53,7 @@ export function homingTarget(from: Vec, hen: Vec): Vec {
 }
 
 export function newFox(x: number, y: number): Fox {
-  return { x, y, z: 0, dirX: Math.SQRT1_2, dirY: Math.SQRT1_2, facing: facingOf(1, 1), vx: 0, vy: 0, state: 'idle', stateT: 0, pounce: null, buffered: false, sack: 0 };
+  return { x, y, z: 0, dirX: Math.SQRT1_2, dirY: Math.SQRT1_2, facing: facingOf(1, 1), vx: 0, vy: 0, state: 'idle', stateT: 0, pounce: null, buffered: false, sack: 0, releaseWait: 0 };
 }
 
 /** Turn the fox to face a ground direction (any length; zero keeps the old facing). */
@@ -62,4 +62,12 @@ export function faceFox(f: Fox, dx: number, dy: number) {
   if (len < 1e-9) return;
   f.dirX = dx / len; f.dirY = dy / len;
   f.facing = facingOf(f.dirX, f.dirY);
+}
+
+/** The sack's size stage for the art (§3.4.2): 0 = no sack, 1 = 1–4 hens, 2 = 5–8, 3 = 9–12. */
+export function sackStage(hens: number): 0 | 1 | 2 | 3 {
+  if (hens <= 0) return 0;
+  if (hens <= T.sackStages[0]) return 1;
+  if (hens <= T.sackStages[1]) return 2;
+  return 3;
 }

@@ -150,6 +150,17 @@ export function makeActorTextures(scene: Phaser.Scene) {
   });
   // Hiding: only the head pokes out of the leaves (§3.3.3).
   make('ph-hen-head', 8, 7, (ctx) => henHead(ctx, 3, 4));
+  // The sack on the fox's back in its three sizes (§3.4.2), hen heads peeking out of the bigger ones.
+  for (const [stage, rx, ry] of [[1, 4, 3], [2, 5, 4], [3, 6, 5]] as const) {
+    make(`ph-sack-${stage}`, 14, 14, (ctx) => {
+      ellipse(ctx, 7, 14 - ry - 1, rx + 1, ry + 1, '#5c3a1a');
+      ellipse(ctx, 7, 14 - ry - 1, rx, ry, '#a8743c');
+      ctx.fillStyle = '#5c3a1a'; ctx.fillRect(6, 14 - 2 * ry - 2, 3, 2);
+      if (stage >= 2) { ctx.fillStyle = c.hen; ctx.fillRect(4, 14 - 2 * ry - 3, 2, 2); ctx.fillStyle = c.comb; ctx.fillRect(4, 14 - 2 * ry - 4, 2, 1); }
+      if (stage >= 3) { ctx.fillStyle = c.hen; ctx.fillRect(9, 14 - 2 * ry - 3, 2, 2); ctx.fillStyle = c.comb; ctx.fillRect(9, 14 - 2 * ry - 4, 2, 1); }
+    });
+  }
+  make('ph-feather', 3, 2, (ctx) => { ctx.fillStyle = c.hen; ctx.fillRect(0, 0, 3, 1); ctx.fillRect(1, 1, 1, 1); });
   // "!" over an alerted hen (§3.3.2).
   make('ph-alert', 5, 9, (ctx) => {
     ctx.fillStyle = '#2a1a10'; ctx.fillRect(0, 0, 5, 9);

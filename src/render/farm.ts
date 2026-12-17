@@ -11,6 +11,8 @@ import { FollowCamera } from './camera.ts';
 import { depthKey, mapBounds, toGround, toScreen, type Bounds, type Point } from './iso.ts';
 import { BOXES, GROUND_COLORS, makeActorTextures, makePlaceholderTextures } from './placeholders.ts';
 import { FoxView, HenViews } from './actors.ts';
+import { Hud } from './hud.ts';
+import type { WorldEvent } from '../sim/types.ts';
 
 /** Ground tiles sit below everything; the debug overlay above everything. */
 export const D_GROUND = -1_000_000;
@@ -28,6 +30,7 @@ export class FarmScene extends Phaser.Scene {
   private hover: Phaser.GameObjects.Text | null = null;
   private foxView!: FoxView;
   private henViews!: HenViews;
+  private hud!: Hud;
 
   constructor() { super('farm'); }
 
@@ -44,6 +47,7 @@ export class FarmScene extends Phaser.Scene {
     this.buildProps();
     this.foxView = new FoxView(this);
     this.henViews = new HenViews(this, this.map);
+    this.hud = new Hud(this);
     if (new URLSearchParams(location.search).has('debug')) this.buildDebug();
     const { fox } = this.world;
     this.target = toScreen(fox.x, fox.y);
@@ -108,10 +112,11 @@ export class FarmScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     this.app.frame(time, delta);
-    this.app.takeEvents();
+    for (const e of this.app.takeEvents()) this.onEvent(e);
     const { fox } = this.world;
     this.foxView.update(fox, time);
     this.henViews.update(this.world.hens, time);
+    this.hud.update(this.world, time);
     this.target = toScreen(fox.x, fox.y);
     const a = toScreen(0, 0), v = toScreen(fox.vx, fox.vy);
     this.targetDir = { x: v.x - a.x, y: v.y - a.y };
@@ -122,6 +127,25 @@ export class FarmScene extends Phaser.Scene {
     }
     this.cam.update(delta, this.target, this.targetDir, this.scale.width, this.scale.height, this.bounds);
     this.applyCamera();
+  }
+
+  /** Placeholder effects for world events (the real ones come with the art and sound, T11, T13). */
+  private onEvent(e: WorldEvent) {
+    switch (e.type) {
+      case 'catch': this.feathers(e.x, e.y); break;
+      case 'sack-full': this.foxView.bulge = 18; break;
+      default: break;
+    }
+  }
+
+  /** A puff of feathers (§3.3.4). */
+  private feathers(x: number, y: number) {
+    const p = toScreen(x, y, 0.3);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const f = this.add.image(p.x, p.y, 'ph-feather').setDepth(depthKey(x, y) + 0.5);
+      this.tweens.add({ targets: f, x: p.x + Math.cos(a) * 10, y: p.y + Math.sin(a) * 6 - 4, alpha: 0, angle: 90, duration: 450, onComplete: () => f.destroy() });
+    }
   }
 
   private applyCamera() {

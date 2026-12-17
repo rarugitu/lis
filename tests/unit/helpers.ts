@@ -3,7 +3,12 @@ import { World, type WorldOptions } from '../../src/sim/world.ts';
 import { parseMap, type FarmMap } from '../../src/sim/map.ts';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/types.ts';
 
-export const input = (p: Partial<PlayerInput> = {}): PlayerInput => ({ ...NO_INPUT, ...p });
+/** A tick's input; `any` is set when a button is. */
+export const input = (p: Partial<PlayerInput> = {}): PlayerInput => {
+  const i = { ...NO_INPUT, ...p };
+  i.any ||= i.pounce || i.release || i.sack || i.back || i.pause;
+  return i;
+};
 
 /** Run the world for n ticks with the same input every tick, or a function of the tick number. */
 export function run(w: World, n: number, inp: Partial<PlayerInput> | ((i: number) => Partial<PlayerInput>) = {}) {
