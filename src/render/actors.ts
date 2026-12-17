@@ -104,7 +104,7 @@ export class HenViews {
   private map: FarmMap;
   constructor(scene: Phaser.Scene, map: FarmMap) { this.scene = scene; this.map = map; }
 
-  /** `hidden`: hens near the fox that something hides; they show as outlines (§4). */
+  /** `hidden`: hens that something hides; they show as outlines (§4, D72). */
   update(hens: readonly Hen[], now: number, hidden: ReadonlySet<number> = new Set()) {
     const seen = new Set<number>();
     for (const h of hens) {

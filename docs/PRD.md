@@ -70,7 +70,7 @@ Every task has one rule: deliver exactly N hens. Everything else (chasing, the s
 ### 3.2 The fox
 
 1. **Moving.** The fox runs in 8 directions at about 4 tiles/s. Directions follow the screen, not the grid: stick up moves the fox up the screen. There is no separate run or walk button.
-2. **Pounce = catch.** One button: the fox leaps about 1.5 tiles in the direction it faces and catches the hen it lands on. Aim is generous: the pounce bends toward the nearest free hen within ±45° and 2 tiles, so a hen in range is caught at least 9 times out of 10.
+2. **Pounce = catch.** One button: the fox leaps about 1.5 tiles in the direction it faces and catches the hen it lands on. Aim is generous: the pounce bends toward the nearest free hen within ±45° and 2 tiles, so a hen in range is caught at least 9 times out of 10. A hen right next to the fox, on any side, is simply grabbed without a leap (D70).
 3. **A miss is harmless.** The fox lands, shakes its head (0.3 s) and can pounce again. No stun, no lost hens.
 4. **Heavier sack, slower fox.** Each hen in the sack slows the fox by 2.5%, up to 25%. The child feels that extra hens are a burden without being told.
 5. **Never stuck.** Fences, trees and water block the fox, and it slides along them instead of stopping dead.
@@ -111,7 +111,7 @@ A fleeing hen always tires, so every hen can be caught. A pounce catches a hen i
 
 ### 3.5 Delivery and the farmer's count
 
-1. **Giving the sack.** A glowing spot marks the coop gate. Standing on it with at least one hen shows a "give" prompt; the catch button hands the sack over. Walking past never delivers by accident.
+1. **Giving the sack.** A glowing spot marks the coop gate, and the glow spreads to the tiles around the farmer. Standing on any of them with at least one hen shows a "give" prompt (D71); the catch button hands the sack over. Walking past never delivers by accident.
 2. **The farmer counts aloud.** The farmer takes the hens out one by one and puts each on one of the N slots of the task board, saying each number (about 0.6 s per hen). The child counts along and sees one hen per slot.
 3. **Three outcomes:**
 
@@ -177,7 +177,7 @@ The world is one isometric farm map seen from above at an angle, larger than the
 
 **Never lost.**
 
-- When the fox or a hen near it is behind something, it shows as a coloured outline.
+- When the fox or any hen is behind something, it shows as a coloured outline (D72).
 - Small hen icons at the screen edge point to the nearest free hens (up to 3).
 - While the sack holds any hens, a little house icon at the screen edge points to the farm.
 
@@ -298,7 +298,7 @@ Lis uses the same stack and approach as Żaba, so its input layer, on-screen con
 | D24 | Level-up suggestion | Each delivery that is exact on the task's first try adds one to a run; any other delivery (a wrong one, or the exact one after it) ends the run. After 3 in a row a flag rises once for the parent screen; it is saved with the progress, never rises on level 3, and goes down when the level changes or the parent dismisses it. The level never changes by itself. (§6) | 2026-12-17 |
 | D25 | The board on level 3 | No dots and no slots, so the board never shows N as dots: the farmer's counted hens line up in rows of five beside the digit, and a wrong delivery shows only an arrow up (too many, yellow) or down (too few, blue), the colours of the − and + of levels 1 and 2. (§3.5, §6) | 2026-12-17 |
 | D26 | Counting in the sack | On levels 1 and 2 the open sack counts its hens aloud at the farmer's pace (`count_step`): the hens wait in the shade and light up one by one, with the running number above them. Level 3 shows a still jumble of hens and counts nothing. (§3.4.4, §6) | 2026-12-17 |
-| D27 | Never lost, in detail | Edge badges go to the 3 free hens (hidden ones too) nearest to the fox on the ground, where the line from the fox to the hen leaves the picture, slid along the edge clear of the HUD and the touch controls; the house badge points at the gate spot. The fox, and hens within 4 tiles of it, show as an outline when a fence, tree, rock, building or the forest drawn in front covers the middle of the body; wheat and bushes hide only the legs and give no outline. (§4) | 2026-12-17 |
+| D27 | Never lost, in detail | Edge badges go to the 3 free hens (hidden ones too) nearest to the fox on the ground, where the line from the fox to the hen leaves the picture, slid along the edge clear of the HUD and the touch controls; the house badge points at the gate spot. The fox and every hen (D72) show as an outline when a fence, tree, rock, building or the forest drawn in front covers the middle of the body; wheat and bushes hide only the legs and give no outline. (§4) | 2026-12-17 |
 | D28 | Tap-to-move, in detail | A tap within 1.1 tiles of a hen's feet chases that hen; a tap on the gate spot or the farmer goes to the gate spot; anything else is a spot on the ground, and one that can't be reached becomes the nearest reachable tile. Paths treat the farmer's tile as closed and run straight wherever the fox fits. A chase plans again every 0.25 s, runs straight at the hen when nothing is in between, and pounces from 1.7 tiles. Moving by hand (wheel, stick, keys) cancels a run, buttons don't; the farmer's count, the sack view and the evening end it; no progress for 0.5 s plans again, and three times in a row gives up. A ring on the ground shows where the fox is going. (§5) | 2026-12-17 |
 | D29 | The iPad screen | The big pounce button sits under the right thumb with the release button to its left and the sack button above it, pause at the top right (the egg totals move left for it). The big button shows the give picture on the gate spot. Off the controls, a tap closes the open sack view and counts as a button in the evening, does nothing while the farmer counts, and is tap-to-move otherwise. Tap-to-move comes with the on-screen controls only (a tablet, or `?touch`); a mouse click on a desktop does nothing. (§5) | 2026-12-17 |
 | D30 | Asset rules | Lis's assets follow Appendix B: templates in `src/assets/spec.ts`, drawn by code in `tools/artgen/`, checked and written to `public/assets/gen/` by every build and in CI, never committed. An artist's sheet in `art/override/` replaces a generated one once it passes the same checks. (§7, Appendix B) | 2026-12-17 |
@@ -340,6 +340,9 @@ Lis uses the same stack and approach as Żaba, so its input layer, on-screen con
 | D67 | The iPad's safe area | On the Home Screen the picture fills the whole screen, under the status bar and the home indicator (`viewport-fit=cover`, translucent status bar), so there are no bars (§4). The platform reads `env(safe-area-inset-*)`, turns it into game pixels, and the on-screen controls keep their usual distance from the safe edges instead of the screen's. In a Safari tab and on a desktop the insets are zero. (§5, task T16) | 2026-12-17 |
 | D68 | Offline and updates, in detail | The service worker precaches every built file except the manifest's screenshots; `npm run size` fails the build if one is left out or if the first download (counted uncompressed, the worst case) passes 10 MB. A new version is stored in the background and waits until every window of the old one is closed, so it starts on the next launch (on an iPad, after the app is closed from the app switcher or unloaded by the system); there is no prompt and no reload. A page navigation gets its own cached page (`privacy.html`), any other address the game. (§7, task T16) | 2026-12-17 |
 | D69 | Checks for privacy and speed | The Content Security Policy allows only the game's own origin, with `data:` and `blob:` images for the textures made in the page; no WebAssembly, no workers but the service worker, no forms, no plugins. An end-to-end test plays a task, opens every parent page and reloads under the service worker, and fails on any request to another origin, any policy violation, a cookie or a link. The frame-rate test (15 hens round the fox, the farmer in view, effects all the time) must stay above 30 fps in the software-rendered test browser on a developer's machine and only reports it in CI; 60 fps (D13) is checked by the owner on the reference iPad with Safari's timeline (docs/release-checklist.md). (§7, task T16) | 2026-12-17 |
+| D70 | Grab a hen next to the fox | The pounce button grabs the nearest free hen within 1.2 tiles of the fox (centre to centre), in any direction and hidden ones too: it goes straight into the sack with the catch sound and pause, and no leap. Children press the button beside a hen instead of aiming. Further away the pounce works as before; with a full sack nothing is grabbed, so the pounce runs and the hen bounces off (§3.4.3). (§3.2.2) | 2026-12-17 |
+| D71 | Give from any side of the farmer | The sack can be given on the gate spot or anywhere within 1.5 tiles of the farmer (centre to centre), so from every side he can be reached from, diagonals too, not only from the gate spot on his left. The glow marks the gate spot and every open tile around him, drawn above the ground layers (before, the yard layer covered the gate spot's glow, so only the mat showed); the straw mat stays on the gate spot, and a tap on the farmer still runs to the gate spot. (§3.5.1) | 2026-12-17 |
+| D72 | Outlines for every hidden hen | A hen hidden behind something shows as an outline however far it is from the fox, like the fox itself. With D27's 4-tile limit, a hen behind the forest edge on screen simply vanished while the fox was further away. (§4, D27) | 2026-12-17 |
 
 ---
 
@@ -524,7 +527,7 @@ Drawn by `tools/artgen/assets/ui*.ts`. Every size is drawn, never scaled at runt
 | `ui-sack-hen` | 28×28 | (14, 14) | stand, sit, peck, look: hens in the sack view (the jumble mixes poses) |
 | `ui-pointer` | 24×24 | (12, 12) | hen-<dir>, house-<dir> for 8 directions (e, se, s, sw, w, nw, n, ne): never-lost pointers (§4, D56); bob 2×250 (loop) |
 | `ui-alert` | 7×12 | (3, 11) | the "!" over a hen that saw the fox (D54) |
-| `ui-gate` | 32×16 | (16, 8) | the glowing gate spot (§3.5.1) |
+| `ui-gate` | 32×16 | (16, 8) | the glowing give zone: the gate spot and the tiles around the farmer (§3.5.1, D71) |
 | `ui-tap` | 32×16 | (16, 8) | the ring where a tap sends the fox (T09) |
 | `ui-give` | 44×24 | (22, 23) | prompt, plain: the give bubble over the fox at the gate, with or without the round spot for the button (D57) |
 | `ui-prompt` | 13×13 | (6, 6) | ps, xbox, nintendo, neutral, keys × south, east, west, north, start, stick, dpad, shoulder: button prompts by controller family (§5, D57) |
