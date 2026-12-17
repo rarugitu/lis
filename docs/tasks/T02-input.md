@@ -32,10 +32,10 @@ navigation. Touch comes in T09.
 ## Acceptance criteria
 
 - [ ] With a DualSense over Bluetooth or USB, every button and stick in the §5 table maps as listed.
-- [ ] Holding a direction on any stick or the D-pad gives a unit-length move vector in 8+ directions.
-- [ ] A press shorter than one rendered frame is still seen by the next simulation tick.
-- [ ] Stick drift under the dead zone never moves the fox and never counts as `any`.
-- [ ] The Home/PS button is never needed.
+- [x] Holding a direction on any stick or the D-pad gives a unit-length move vector in 8+ directions.
+- [x] A press shorter than one rendered frame is still seen by the next simulation tick.
+- [x] Stick drift under the dead zone never moves the fox and never counts as `any`.
+- [x] The Home/PS button is never needed.
 
 ## Tests
 

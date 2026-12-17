@@ -4,6 +4,7 @@ import { App } from './app/app.ts';
 import { FarmScene } from './render/farm.ts';
 import { T } from './sim/tuning.ts';
 import { registerServiceWorker } from './app/sw.ts';
+import { startPadTest } from './app/padtest.ts';
 
 declare const __APP_VERSION__: string;
 
@@ -37,5 +38,7 @@ const game = new Phaser.Game({
 
 // Test hook for the end-to-end tests (read-only use): /?test
 if (params.has('test')) (window as unknown as { __lis: unknown }).__lis = { app, game };
+
+if (params.has('padtest')) startPadTest(app);
 
 registerServiceWorker();

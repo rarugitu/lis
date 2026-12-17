@@ -20,6 +20,10 @@ export class FarmScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, () => this.place());
   }
 
+  update(time: number, delta: number) {
+    this.app.frame(time, delta);
+  }
+
   private place() {
     this.label.setPosition(Math.round(this.scale.width / 2), Math.round(this.scale.height / 2));
   }

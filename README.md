@@ -20,7 +20,8 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-URL switches: `?test` exposes `window.__lis` for the end-to-end tests.
+URL switches: `?test` exposes `window.__lis` for the end-to-end tests, `?padtest` shows what the browser reports
+for each controller and what Lis makes of it.
 
 ## Scripts
 
@@ -35,6 +36,12 @@ URL switches: `?test` exposes `window.__lis` for the end-to-end tests.
 | `npm run test:all` | Type check, unit tests, build, end-to-end tests; run it before opening a pull request |
 
 The first time, Playwright needs its browser: `npx playwright install chromium`.
+
+## Controls
+
+A PS5 DualSense (or any standard controller): either stick or the D-pad moves, ✕ and every shoulder button and
+trigger pounce, □ lets one hen out, △ looks in the sack, Options pauses. Keyboard: WASD or arrows, Space, E, Q, Esc.
+The last device to press a button drives the fox.
 
 ## How it's built
 

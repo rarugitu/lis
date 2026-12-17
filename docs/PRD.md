@@ -286,6 +286,7 @@ Lis uses the same stack and approach as Żaba, so its input layer, on-screen con
 | D12 | Name and hosting | "Lis" on screen, hosted at lis.pieszy.dev on GitHub Pages (§7) | 2026-12-17 |
 | D13 | Reference iPad | iPad 10th generation (2022) runs Lis at 60 fps (§7) | 2026-12-17 |
 | D14 | Speech engine | VoxCPM2 (Apache-2.0) with a voice designed from a text description; Chatterbox Multilingual (MIT) as the fallback. The final pick follows a listening test. (§7, Appendix A) | 2026-12-17 |
+| D15 | Who drives the fox | One fox, whoever presses: the last controller or the keyboard to press a button drives it, and a stick pushed well past the dead zone also counts, since a child's first move is often the stick. Stick drift never does. Movement input is a direction of unit length, as the fox has one running speed. (§3.2, §5) | 2026-12-17 |
 
 ---
 

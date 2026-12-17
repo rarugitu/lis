@@ -1,21 +1,62 @@
 /**
  * The application: owns the simulation, input, audio, settings and platform (CLAUDE.md layout).
- * Phaser scenes read from it; nothing here depends on Phaser. Later tasks fill it in.
+ * Phaser scenes read from it; nothing here depends on Phaser.
  */
+import { TICK_HZ } from '../sim/tuning.ts';
+import { NO_INPUT, type PlayerInput } from '../sim/types.ts';
+import { InputManager } from '../input/input.ts';
 import { Platform } from './platform.ts';
+
+/** Longest frame gap the simulation catches up on; after a longer pause it just carries on. */
+const MAX_FRAME_MS = 250;
 
 export class App {
   readonly platform = new Platform();
+  readonly input: InputManager;
   readonly version: string;
   readonly dev: boolean;
   hidden = false;
+  /** Simulation ticks run so far (60 per second, PRD §7). */
+  tick = 0;
+  /** The input of the latest simulation tick. */
+  lastInput: PlayerInput = { ...NO_INPUT };
+  /**
+   * How many times each button action reached a simulation tick. Until the fox exists (task T04) this is how the
+   * end-to-end tests see input arrive; it stays as a cheap diagnostic.
+   */
+  readonly inputSeen = { pounce: 0, release: 0, sack: 0, back: 0, pause: 0, any: 0 };
+  private acc = 0;
 
-  constructor(opts: { version: string; dev: boolean }) {
+  constructor(opts: { version: string; dev: boolean; getGamepads?: () => (Gamepad | null)[] }) {
     this.version = opts.version;
     this.dev = opts.dev;
+    this.input = new InputManager({ getGamepads: opts.getGamepads });
+  }
+
+  /** Called every rendered frame with the elapsed time in ms. Runs fixed 60 Hz steps; returns how many. */
+  frame(nowMs: number, deltaMs: number): number {
+    this.input.poll(nowMs);
+    if (this.hidden) return 0;
+    this.acc += Math.min(deltaMs, MAX_FRAME_MS);
+    const stepMs = 1000 / TICK_HZ;
+    let steps = 0;
+    while (this.acc >= stepMs) {
+      this.acc -= stepMs;
+      this.step(this.input.takePlayerInput());
+      steps++;
+    }
+    return steps;
+  }
+
+  /** One simulation tick. The world (task T04) will take the input here. */
+  private step(input: PlayerInput) {
+    this.tick++;
+    this.lastInput = input;
+    for (const k of ['pounce', 'release', 'sack', 'back', 'pause', 'any'] as const) if (input[k]) this.inputSeen[k]++;
   }
 
   setHidden(hidden: boolean) {
     this.hidden = hidden;
+    if (hidden) this.input.clearPresses();
   }
 }
