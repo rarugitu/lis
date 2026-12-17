@@ -167,7 +167,7 @@ export class FarmScene extends Phaser.Scene {
     this.coop.update(this.world, time);
     this.board.update(this.world, time);
     this.fx.update(time);
-    this.hud.update(this.world, time);
+    this.hud.update(this.world, time, this.app.screen !== 'play' && this.app.screen !== 'title');
     this.touch?.update(time);
     this.target = toScreen(fox.x, fox.y);
     const a = toScreen(0, 0), v = toScreen(fox.vx, fox.vy);

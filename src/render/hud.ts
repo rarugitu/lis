@@ -122,9 +122,10 @@ export class Hud {
     this.nextPrompt = fixed(uiImage(scene, 0, 0, 'ui-prompt', 'keys', 'south'), 21);
   }
 
-  update(world: World, time: number) {
+  /** `menu`: a menu is open over the farm (T15); the corner board makes room for its back button. */
+  update(world: World, time: number, menu = false) {
     const w = this.scene.scale.width, h = this.scene.scale.height;
-    this.updateCorner(world);
+    this.updateCorner(world, menu);
     this.updateEggs(world, w);
     this.updateEdges(world, w, h, time);
     this.updateSackView(world, w, h);
@@ -135,9 +136,9 @@ export class Hud {
    * The task in the corner while hunting (§3.1.3, §6): the digit, with N dots in a ten-frame on levels 1 and 2.
    * On level 1 each catch puts a hen on a cell, and hens beyond N stand beside the board on yellow cells.
    */
-  private updateCorner(world: World) {
+  private updateCorner(world: World, menu = false) {
     const n = world.task?.n ?? world.delivery?.task.n ?? 0;
-    const on = n > 0 && !world.evening;
+    const on = n > 0 && !world.evening && !menu;
     const c = cornerBoard(world.level, n, world.fox.sack);
     this.cornerShown = on ? c : null;
     const rows = c.cells > 5 ? 2 : 1;
