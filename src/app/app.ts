@@ -9,6 +9,8 @@ import { Platform } from './platform.ts';
 import { World } from '../sim/world.ts';
 import type { Level } from '../sim/delivery.ts';
 import { store, type Settings } from './storage.ts';
+import { pickTap, TapMove, type TapGoal } from '../sim/tapmove.ts';
+import type { Vec } from '../sim/geom.ts';
 
 /** Longest frame gap the simulation catches up on; after a longer pause it just carries on. */
 const MAX_FRAME_MS = 250;
@@ -29,6 +31,8 @@ export class App {
   lastInput: PlayerInput = { ...NO_INPUT };
   /** How many times each button action reached a simulation tick: a cheap diagnostic for the end-to-end tests. */
   readonly inputSeen = { pounce: 0, release: 0, sack: 0, back: 0, pause: 0, any: 0 };
+  /** Tap-to-move on the iPad (§5, D8, task T09): steers the fox toward a tapped spot, hen or the gate. */
+  readonly tapMove = new TapMove();
   /** World events since the renderer last took them (several ticks can run in one frame). */
   private pending: WorldEvent[] = [];
   private acc = 0;
@@ -73,9 +77,21 @@ export class App {
     return steps;
   }
 
+  /**
+   * A tap on the farm (task T09) at a ground point; `body` is the same tap lifted to the hens' feet. Starts a run to
+   * the spot, a chase of the hen, or a walk to the gate, and lets the touch screen drive the fox. Returns the goal.
+   */
+  tapAt(ground: Vec, body: Vec = ground): TapGoal {
+    const goal = pickTap(this.world, ground, body);
+    this.tapMove.start(this.world, goal);
+    this.input.touchTakeOver();
+    return goal;
+  }
+
   /** One simulation tick. */
-  private step(input: PlayerInput) {
+  private step(raw: PlayerInput) {
     this.tick++;
+    const input = this.tapMove.steer(this.world, raw);
     this.lastInput = input;
     for (const k of ['pounce', 'release', 'sack', 'back', 'pause', 'any'] as const) if (input[k]) this.inputSeen[k]++;
     this.world.tick(input);

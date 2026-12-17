@@ -9,7 +9,9 @@ import type { FarmMap } from '../sim/map.ts';
 import type { World } from '../sim/world.ts';
 import { FollowCamera } from './camera.ts';
 import { depthKey, mapBounds, toGround, toScreen, type Bounds, type Point } from './iso.ts';
-import { BOXES, GROUND_COLORS, makeActorTextures, makeGlyphTextures, makeHudTextures, makePlaceholderTextures } from './placeholders.ts';
+import { BOXES, GROUND_COLORS, makeActorTextures, makeGlyphTextures, makeHudTextures, makePlaceholderTextures, makeTouchTextures } from './placeholders.ts';
+import { TouchControls } from './touch.ts';
+import { touchRects } from '../input/touch.ts';
 import { FOX_BODY_LIFT, FoxView, HEN_BODY_LIFT, HenViews } from './actors.ts';
 import { hiddenBehind } from './neverlost.ts';
 import { T } from '../sim/tuning.ts';
@@ -40,6 +42,8 @@ export class FarmScene extends Phaser.Scene {
   /** The screen overlays and the farmer's board (public for the end-to-end tests). */
   hud!: Hud;
   board!: BoardView;
+  /** The on-screen controls, on a tablet or with ?touch (task T09); null otherwise. */
+  touch: TouchControls | null = null;
   private farmer!: FarmerView;
   private gate!: GateView;
   private coop!: CoopView;
@@ -59,6 +63,7 @@ export class FarmScene extends Phaser.Scene {
     makeActorTextures(this);
     makeGlyphTextures(this);
     makeHudTextures(this);
+    makeTouchTextures(this);
     this.bounds = mapBounds(this.map.cols, this.map.rows);
     this.buildGround();
     this.buildProps();
@@ -68,7 +73,10 @@ export class FarmScene extends Phaser.Scene {
     this.gate = new GateView(this, this.world);
     this.coop = new CoopView(this, this.world);
     this.board = new BoardView(this, this.world);
-    this.hud = new Hud(this);
+    // On an iPad (or with ?touch): the wheel, the buttons and tap-to-move (§5, task T09). The HUD keeps clear of them.
+    const touch = this.app.platform.touchControls;
+    this.hud = new Hud(this, { rightInset: touch ? 26 : 0, avoid: () => (this.touch ? touchRects(this.touch.layout) : []) });
+    if (touch) this.touch = new TouchControls(this, this.app);
     if (new URLSearchParams(location.search).has('debug')) this.buildDebug();
     const { fox } = this.world;
     this.target = toScreen(fox.x, fox.y);
@@ -148,6 +156,7 @@ export class FarmScene extends Phaser.Scene {
     this.coop.update(this.world, time);
     this.board.update(this.world, time);
     this.hud.update(this.world, time);
+    this.touch?.update(time);
     this.target = toScreen(fox.x, fox.y);
     const a = toScreen(0, 0), v = toScreen(fox.vx, fox.vy);
     this.targetDir = { x: v.x - a.x, y: v.y - a.y };

@@ -310,3 +310,79 @@ export function outlineTexture(scene: Phaser.Scene, key: string, ring = '#ffe14d
   t.refresh();
   return out;
 }
+
+/**
+ * The iPad's on-screen controls as placeholders (task T09; the UI art replaces them in T12). Pictures only (§5):
+ * ph-wheel (the direction wheel: four quarters with an arrow each, r = 34), ph-wheel-<up|down|left|right> (a lit
+ * quarter), ph-btn-big / ph-btn-small and their -down variants (the round buttons, r = 22 and 13), ph-pic-release (a
+ * hen hopping out of the sack), ph-pause, and ph-tap (where a tap-to-move run is going, on the ground).
+ */
+export const WHEEL_R = 34;
+export function makeTouchTextures(scene: Phaser.Scene) {
+  const tex = scene.textures;
+  if (tex.exists('ph-wheel')) return;
+  const make = (key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) => {
+    const t = tex.createCanvas(key, w, h);
+    if (!t) return;
+    draw(t.context);
+    t.refresh();
+  };
+  const R = WHEEL_R, S = 2 * R + 1;
+  /** Paint every pixel of a disc of radius r around (c, c) with color(dx, dy), or skip it when that gives null. */
+  const disc = (ctx: CanvasRenderingContext2D, c: number, r: number, color: (dx: number, dy: number, d: number) => string | null) => {
+    for (let y = 0; y < 2 * c + 1; y++) for (let x = 0; x < 2 * c + 1; x++) {
+      const dx = x - c, dy = y - c, d = Math.hypot(dx, dy);
+      if (d > r + 0.5) continue;
+      const col = color(dx, dy, d);
+      if (col) { ctx.fillStyle = col; ctx.fillRect(x, y, 1, 1); }
+    }
+  };
+  const quarter = (dx: number, dy: number): 'up' | 'down' | 'left' | 'right' => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+  make('ph-wheel', S, S, (ctx) => {
+    disc(ctx, R, R, (dx, dy, d) => {
+      if (d > R - 1.5) return '#2a1a10';
+      if (d < 6) return d > 4.5 ? '#2a1a10' : 'rgba(251,241,224,0.75)';
+      if (Math.abs(Math.abs(dx) - Math.abs(dy)) < 1) return 'rgba(42,26,16,0.7)'; // the lines between quarters
+      return 'rgba(251,241,224,0.45)';
+    });
+    // An arrow in each quarter.
+    ctx.fillStyle = '#2a1a10';
+    for (let i = 0; i < 6; i++) {
+      const w = 2 * i + 1, o = R - 26 + i;
+      ctx.fillRect(R - (w - 1) / 2, o, w, 1); // up
+      ctx.fillRect(R - (w - 1) / 2, 2 * R - o, w, 1); // down
+      ctx.fillRect(o, R - (w - 1) / 2, 1, w); // left
+      ctx.fillRect(2 * R - o, R - (w - 1) / 2, 1, w); // right
+    }
+  });
+  for (const dir of ['up', 'down', 'left', 'right'] as const) {
+    make(`ph-wheel-${dir}`, S, S, (ctx) => disc(ctx, R, R - 1.5, (dx, dy, d) => (d >= 6 && quarter(dx, dy) === dir ? 'rgba(255,210,58,0.55)' : null)));
+  }
+  for (const [key, r] of [['ph-btn-big', 22], ['ph-btn-small', 13]] as const) {
+    make(key, 2 * r + 1, 2 * r + 1, (ctx) => disc(ctx, r, r, (_x, _y, d) => (d > r - 1.5 ? '#2a1a10' : 'rgba(251,241,224,0.7)')));
+    make(`${key}-down`, 2 * r + 1, 2 * r + 1, (ctx) => disc(ctx, r, r, (_x, _y, d) => (d > r - 1.5 ? '#2a1a10' : 'rgba(255,210,58,0.9)')));
+  }
+  // A hen hopping out of the sack, with an arrow out (release one hen, §3.4.5).
+  make('ph-pic-release', 18, 16, (ctx) => {
+    ellipse(ctx, 6, 11, 6, 5, '#5c3a1a'); ellipse(ctx, 6, 11, 5, 4, '#a8743c');
+    ctx.fillStyle = '#5c3a1a'; ctx.fillRect(5, 5, 3, 2);
+    const c = ACTOR_COLORS;
+    ellipse(ctx, 13, 5, 4, 3, c.henShade); ellipse(ctx, 13, 5, 3, 2, c.hen);
+    ellipse(ctx, 15, 3, 2, 2, c.hen);
+    ctx.fillStyle = c.comb; ctx.fillRect(14, 0, 2, 1);
+    ctx.fillStyle = c.beak; ctx.fillRect(17, 3, 1, 1);
+    ctx.fillStyle = c.eye; ctx.fillRect(15, 2, 1, 1);
+  });
+  make('ph-pause', 23, 23, (ctx) => {
+    disc(ctx, 11, 11, (_x, _y, d) => (d > 9.5 ? '#2a1a10' : 'rgba(251,241,224,0.7)'));
+    ctx.fillStyle = '#2a1a10'; ctx.fillRect(7, 6, 3, 11); ctx.fillRect(13, 6, 3, 11);
+  });
+  // A ring on the ground where the fox runs to.
+  make('ph-tap', TILE_W, TILE_H, (ctx) => {
+    diamond(ctx, 0, 'rgba(255,255,255,0.85)');
+    for (let r = 2; r < TILE_H - 2; r++) {
+      const hw = rowHalf(r) - 4;
+      if (hw > 0) ctx.clearRect(TILE_W / 2 - hw, r, 2 * hw, 1);
+    }
+  });
+}

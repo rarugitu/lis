@@ -132,4 +132,20 @@ export const T = {
   edgeHens: 3,
   /** Hens this close to the fox get an outline too when something hides them (§4), tiles. */
   outlineHenRange: 4,
+
+  // ---- Tap-to-move (§5, D8, task T09) ----
+  /** A tap this close to a hen (tiles, measured at its feet) chases it: generous, small fingers miss. */
+  tapHenRadius: 1.1,
+  /** A tap this close to the gate spot or the farmer takes the fox to the gate spot. */
+  tapGateRadius: 1,
+  /** A chase plans its path again this often (task T09: every 0.25 s). */
+  tapReplanTicks: s(0.25),
+  /** A chased hen this close, with nothing in between, gets pounced on (within the pounce's aim assist, §3.2.2). */
+  tapPounceRange: 1.7,
+  /** A waypoint counts as passed this close, and the run's end as reached this close (tiles). */
+  tapWaypointReach: 0.3,
+  tapArriveReach: 0.12,
+  /** No closer to the next waypoint for this long: plan again; this many times in a row: give up. */
+  tapStallTicks: s(0.5),
+  tapStallsMax: 3,
 } as const;

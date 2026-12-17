@@ -33,11 +33,11 @@ virtual stick.
 
 ## Acceptance criteria
 
-- [ ] On an iPad 10th gen (or Playwright's iPad emulation) a full task can be played by touch only.
-- [ ] A tap anywhere reachable gets the fox there without getting stuck; an unreachable tap goes to the nearest
+- [x] On an iPad 10th gen (or Playwright's iPad emulation) a full task can be played by touch only.
+- [x] A tap anywhere reachable gets the fox there without getting stuck; an unreachable tap goes to the nearest
       reachable tile.
-- [ ] A tapped hen is chased and caught without pressing pounce.
-- [ ] Long press and double tap do nothing at the system level.
+- [x] A tapped hen is chased and caught without pressing pounce.
+- [x] Long press and double tap do nothing at the system level.
 
 ## Tests
 

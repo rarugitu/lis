@@ -1,6 +1,7 @@
 /**
  * Input layer (PRD §5): turns controllers and the keyboard into one `PlayerInput` per simulation tick for the one
- * fox, plus menu navigation. Ported from Żaba and cut down to one player. Touch comes in task T09.
+ * fox, plus menu navigation. Ported from Żaba and cut down to one player. The iPad's on-screen controls (task T09)
+ * are one more controller, "touch".
  *
  * - Every controller and the keyboard are read; the last one that pressed a button (or pushed a stick past the
  *   dead zone, D15) drives the fox, so a second device can take over at any time (one fox, whoever presses).
@@ -9,6 +10,7 @@
  */
 import { NO_INPUT, type PlayerInput } from '../sim/types.ts';
 import { decodeHat, familyOf, modelKey, profileFor, type Btn, type Family, type Profile } from './profiles.ts';
+import { TouchPad } from './touch.ts';
 
 export interface Controller {
   /** Stable key for this physical connection: "pad:<index>:<id>", or "keyboard". */
@@ -70,6 +72,8 @@ export const BUTTON_MAP = {
 
 /** The keyboard (PRD §5): WASD or arrows move, Space pounces, E releases, Q opens the sack, Esc pauses. */
 export const KEYBOARD_KEY = 'keyboard';
+/** The on-screen controls as a controller (task T09). */
+export const TOUCH_KEY = 'touch';
 export const KEYBOARD_MAP: [code: string, btn: Btn][] = [
   ['KeyW', 'up'], ['ArrowUp', 'up'], ['KeyS', 'down'], ['ArrowDown', 'down'],
   ['KeyA', 'left'], ['ArrowLeft', 'left'], ['KeyD', 'right'], ['ArrowRight', 'right'],
@@ -99,6 +103,8 @@ export class InputManager {
   active: string | null = null;
   /** Rumble on or off (a setting will switch it, task T15). */
   rumbleEnabled = true;
+  /** The on-screen controls (task T09): fingers on the wheel and the buttons. */
+  readonly touch = new TouchPad();
   private opts: InputOptions;
   private keysHeld = new Set<string>();
   /** Keys pressed during the current frame (swapped in by poll, so scene update order doesn't matter). */
@@ -211,7 +217,7 @@ export class InputManager {
       this.updateNav(c);
     }
     for (const c of [...this.controllers.values()]) {
-      if (c.key === KEYBOARD_KEY || seen.has(c.key)) continue;
+      if (c.key === KEYBOARD_KEY || c.key === TOUCH_KEY || seen.has(c.key)) continue;
       c.connected = false;
       c.held.clear();
       this.controllers.delete(c.key);
@@ -219,6 +225,7 @@ export class InputManager {
       this.onDisconnect?.(c);
     }
     this.pollKeyboard(nowMs);
+    if (this.touch.enabled) this.pollTouch(nowMs);
     if (gesture) this.onGesture?.();
   }
 
@@ -264,6 +271,41 @@ export class InputManager {
     [c.mx, c.my] = unit(dx, dy);
     if (held.size) c.lastActive = nowMs;
     if (takeOver) this.active = KEYBOARD_KEY;
+  }
+
+  /**
+   * The on-screen controls as one more controller (task T09): the wheel's arrows are a D-pad, the buttons face
+   * buttons. A finger's tap that comes and goes within one frame still counts. A touch takes over the fox (D15).
+   */
+  private pollTouch(nowMs: number) {
+    const held = this.touch.held, tapped = this.touch.takeTaps();
+    if (!this.controllers.has(TOUCH_KEY) && !held.size && !tapped.size) return;
+    const c = this.touchController(nowMs);
+    let takeOver = tapped.size > 0;
+    for (const b of tapped) c.pressed.add(b);
+    for (const b of held) if (!c.held.has(b)) { c.pressed.add(b); takeOver = true; }
+    c.held = held;
+    // Opposite arrows (two fingers) cancel out, like on a D-pad.
+    const dx = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0);
+    const dy = (held.has('down') ? 1 : 0) - (held.has('up') ? 1 : 0);
+    [c.mx, c.my] = unit(dx, dy);
+    if (held.size) c.lastActive = nowMs;
+    if (takeOver) this.active = TOUCH_KEY;
+  }
+
+  private touchController(nowMs: number): Controller {
+    let c = this.controllers.get(TOUCH_KEY);
+    if (!c) {
+      c = { key: TOUCH_KEY, index: -1, id: 'Touch screen', family: 'generic', model: TOUCH_KEY, connected: true, held: new Set(), pressed: new Set(), mx: 0, my: 0, nav: new Set(), navHeld: '', navRepeatAt: 0, pad: null, lastActive: nowMs, stickOn: false, rest: [], still: [] };
+      this.controllers.set(TOUCH_KEY, c);
+    }
+    return c;
+  }
+
+  /** Tap-to-move started from the screen: the touch screen drives the fox now (D15, task T09). */
+  touchTakeOver() {
+    this.touchController(this.now).lastActive = this.now;
+    this.active = TOUCH_KEY;
   }
 
   private updateNav(c: Controller) {

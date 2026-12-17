@@ -3,6 +3,7 @@
  * Screen Wake Lock (§7 "Screen awake"), fullscreen, install prompt and visibility. Ported from Żaba.
  */
 import { T } from '../sim/tuning.ts';
+import { isTablet, tabletEnv } from '../input/touch.ts';
 
 export interface View {
   /** Physical pixels per game pixel. */
@@ -31,6 +32,9 @@ export function computeScale(cssW: number, cssH: number, dpr: number): View {
 }
 
 export class Platform {
+  /** Show the on-screen controls (§5, task T09): on a tablet (iPad), or anywhere with ?touch for trying them out. */
+  readonly touchControls = typeof navigator !== 'undefined' && typeof location !== 'undefined' && typeof screen !== 'undefined'
+    && (isTablet(tabletEnv()) || new URLSearchParams(location.search).has('touch'));
   scale = 1;
   /** Current picture size in game pixels. */
   viewW: number = T.viewW;
