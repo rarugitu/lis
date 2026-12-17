@@ -29,6 +29,17 @@ open-source speech engine and approved by the owner.
    view count on levels 1 and 2. The language follows the settings (auto: Polish for a Polish browser).
 5. Credits: the clips are CC0; add the engine and model names to the credits list for T15.
 
+## Progress
+
+- [x] Lines in `tools/voicegen/lines.json`, both languages, stable ids (D43).
+- [x] Generator: VoxCPM2 and Chatterbox Multilingual engines, takes, trim, loudness, `.m4a`; preview page with
+  picks and `chosen.json`; `promote` to `public/assets/voice/` with a manifest (D40–D44, `tools/voicegen/README.md`).
+- [ ] Listening-test sample generated. Blocked so far: the build machine could not download the models
+  (huggingface.co not reachable through its firewall). Run `uv run voicegen.py sample` on the Mac.
+- [ ] Owner's choice of engine and voice, recorded in PRD §8.
+- [ ] All clips generated, picked and promoted.
+- [ ] In-game playback (`src/audio/`), after the game's events exist (T07, T08).
+
 ## Acceptance criteria
 
 - [ ] The listening-test sample is on the preview page and the owner's choice is recorded in the PRD.

@@ -304,3 +304,56 @@ Lis uses the same stack and approach as Żaba, so its input layer, on-screen con
 | D37 | Music through the day | The day plays a farm theme and its variation in turns: each finished task (its egg) switches to the other one, crossfading under the fanfare, so a 10-minute day doesn't loop one tune. A new day starts with the main theme; the evening scene has its own calm theme. (§3.6, task T13) | 2026-12-17 |
 | D38 | Gentle feedback sounds | Every pitched effect uses the C major pentatonic scale of the music, so nothing clashes. "Too many" is a playful bounce upward and "too few" a rising, asking "hm?": neither falls, uses a minor or buzzy sound, or is louder than the "exactly" fanfare. The farmer's count ticks climb the scale one note per hen (C4 for 1 up to D6 for 12). (§6, task T13) | 2026-12-17 |
 | D39 | Making and starting the sound | The game generates its sounds in ~10 ms slices while it starts (no loading screen yet; play never waits for sound) and plays them after the first gesture. A hidden tab mutes everything; pause silences the music, effects and voice but still plays the menu sounds. Volumes for music, effects and voice (default 0.5, 0.8 and 1) are saved in the settings. (§7, task T13) | 2026-12-17 |
+| D40 | Voice tool layout | `tools/voicegen/voicegen.py` needs only the Python standard library and ffmpeg; each engine runs in its own uv environment from inline script metadata (`engines/*_engine.py`), because their pinned dependencies clash. Run as `uv run voicegen.py …` on the owner's Mac; not in npm or CI. (§7, T14) | 2026-12-17 |
+| D41 | Clip format | Mono AAC in `.m4a`, 44.1 kHz, 64 kbit/s: Safari, Chrome and Firefox all decode it. Each take keeps 30 ms of silence before the voice and 80 ms after it, so a number sounds the moment a hen lands (§6), and is normalized to −16 LUFS with true peak at most −1.5 dBTP. About 6–12 kB a clip, far under the 1.5 MB budget. (§7, T14) | 2026-12-17 |
+| D42 | One farmer voice | VoxCPM2's voice design makes a slightly different voice on every take. The owner stars one designed take per language on the preview page, and later takes reuse it as VoxCPM2's voice reference, so every line sounds like the same farmer. The reference is always the model's own designed voice, never a recording of a person. Chatterbox can't design a voice; it uses its built-in default voice. (§7, D14) | 2026-12-17 |
+| D43 | Voice lines | 25 lines with stable ids in `tools/voicegen/lines.json`: `num-1`…`num-12` ("Jeden." / "One."), `task-3`…`task-10` ("Trzy kury!", "Cztery kury!", "Pięć kur!" … / "Three hens!" …), `exactly`, `too-many`, `too-few`, `hello` ("Dzień dobry, lisku!" / "Good morning, little fox!", at the start of a day) and `goodbye` ("Dobranoc, lisku!" / "Good night, little fox!", in the evening scene). (§3.6, §6) | 2026-12-17 |
+| D44 | Clips in the game | `voicegen.py promote` copies the owner's picks (`tools/voicegen/chosen.json`) to `public/assets/voice/{pl,en}/<id>.m4a` and writes `public/assets/voice/manifest.json`, which lists every line id and, per language, each clip's file, text and duration. The game finds clips by line id through the manifest. (§7, T14) | 2026-12-17 |
+
+---
+
+## 9. After v1
+
+- **Distractor animals** (D10). A rooster, chicks and ducks roam the map but don't count as hens, which teaches counting only the asked kind. How a caught distractor is handled is decided then.
+- **Coloured hens** (D10). Tasks name a colour as well as a number ("bring 3 white hens").
+- **Co-op** (D11). A second fox for a second player, for example a parent helping a child. v1 keeps the fox, the sack and the input separate from the rest of the game, so that a second fox can be added later.
+
+---
+
+## 10. Open questions
+
+- [ ] **Listening test** (D14). Generate a few Polish and English test lines with VoxCPM2 and Chatterbox Multilingual; the owner picks the engine and the farmer's voice. Do this before the full set of clips is generated. The tool is ready (`tools/voicegen/`, D40–D44): `uv run voicegen.py sample` makes the sample (five Polish numbers, two Polish phrases, one English phrase, 3 takes each from both engines) and `sample/preview.html` plays it.
+
+---
+
+## 11. Milestones
+
+Each milestone is a set of tasks in [docs/tasks/](tasks/README.md); each task lands as one pull request.
+
+| Milestone | Goal | Tasks |
+|---|---|---|
+| M0 Foundation | The project builds, deploys and draws the isometric farm | T01–T03 |
+| M1 Playable core loop | The whole game with placeholder shapes: catch, count, deliver, levels, touch | T04–T09 |
+| M2 Art and sound | Generated pixel art, music, effects and voice replace the placeholders | T10–T14 |
+| M3 v1.0 | Menus, parent corner, offline polish, release checks | T15–T16 |
+
+---
+
+## Appendix A: Speech engine research (2026-12-17)
+
+What decides the engine: the model's licence must allow shipping the clips (no non-commercial or research-only terms), it must speak Polish and English, and it must run offline.
+
+| Option | Licence | Polish | Verdict |
+|---|---|---|---|
+| [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) | Apache-2.0, free for commercial use | Listed among 30 languages; the model card warns that quality varies by language | **Chosen.** Voices can be designed from a text description, so no reference recording is needed |
+| [Chatterbox Multilingual](https://github.com/resemble-ai/chatterbox) | MIT | Listed | **Fallback.** Retired research since August 2026 (no updates). Every clip carries an inaudible watermark. A reference clip in another language carries its accent into Polish |
+| [KugelAudio-0-open](https://github.com/Kugelaudio/kugelaudio-open) | MIT | Listed among 23 European languages | Third choice: a 7B model with preset voices only |
+| [Piper](https://huggingface.co/rhasspy/piper-voices/discussions/94) Polish voices (gosia, darkman) | Datasets CC0 | Yes | Ruled out: fine-tuned from an English base voice whose licence is unclear |
+| [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice), Reverb-TTS | Weights CC BY-NC | — | Ruled out: non-commercial |
+| Kokoro, Qwen3-TTS | Apache-2.0 | No | Ruled out: no Polish |
+| eSpeak NG | GPL-3.0 | Yes | Ruled out: sounds robotic |
+| Device speech synthesis | — | Varies by device | Ruled out by D2 |
+
+Notes from building the generator (T14): VoxCPM2 2.0.3 needs Python 3.10–3.12 and runs on Apple Silicon through MPS in float32; its voice design picks a new voice on every take, hence D42. Chatterbox Multilingual 0.1.7 pins its own PyTorch and transformers versions, hence one uv environment per engine (D40), and it has no voice design, only its default voice or a reference clip.
+
+Also consulted: the [awesome-ai-voice](https://github.com/wildminder/awesome-ai-voice) list of open-source voice models.
