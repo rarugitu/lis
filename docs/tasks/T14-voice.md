@@ -34,7 +34,7 @@ open-source speech engine and approved by the owner.
 - [x] Lines in `tools/voicegen/lines.json`, both languages, stable ids (D43).
 - [x] Generator: VoxCPM2 and Chatterbox Multilingual engines, takes, trim, loudness, `.m4a`; preview page with
   picks and `chosen.json`; `promote` to `public/assets/voice/` with a manifest (D40–D44, `tools/voicegen/README.md`).
-- [ ] Listening-test sample generated. Chatterbox half done (`tools/voicegen/sample/chatterbox/`, CPU). The VoxCPM2
+- [ ] Listening-test sample generated. Chatterbox half generated on the build machine (CPU), not committed. The VoxCPM2
   half needs more memory than the 8 GB build machine has (the 2B model is built in full precision before it is cast
   to bf16): run `uv run voicegen.py sample --engines voxcpm` on the Mac.
 - [ ] Owner's choice of engine and voice, recorded in PRD §8.
