@@ -16,6 +16,8 @@ import { SoundDirector } from '../audio/director.ts';
 import { VoiceDirector } from '../audio/voice.ts';
 import { VoiceBank } from '../audio/voicebank.ts';
 import { resolveLang } from './lang.ts';
+import { I18n, type LangCode } from './i18n.ts';
+import type { Screen } from './screens.ts';
 
 /** Longest frame gap the simulation catches up on; after a longer pause it just carries on. */
 const MAX_FRAME_MS = 250;
@@ -37,6 +39,13 @@ export class App {
   private readonly speech = new VoiceDirector(this.audio, () => this.voice.loading);
   readonly version: string;
   readonly dev: boolean;
+  /** Parent-facing text in the chosen language (task T15). */
+  readonly i18n = new I18n();
+  /**
+   * The screen that is up (task T15): the title first, then play; the menus freeze the world (D60).
+   * The menus themselves are drawn and driven by src/render/ui.ts.
+   */
+  screen: Screen = 'title';
   hidden = false;
   /** Simulation ticks run so far (60 per second, PRD §7). */
   tick = 0;
@@ -50,7 +59,7 @@ export class App {
   private pending: WorldEvent[] = [];
   private acc = 0;
 
-  constructor(opts: { version: string; dev: boolean; seed?: number; level?: Level; getGamepads?: () => (Gamepad | null)[] }) {
+  constructor(opts: { version: string; dev: boolean; seed?: number; level?: Level; getGamepads?: () => (Gamepad | null)[]; title?: boolean }) {
     this.version = opts.version;
     this.dev = opts.dev;
     this.input = new InputManager({ getGamepads: opts.getGamepads });
@@ -58,15 +67,64 @@ export class App {
     if (opts.level && opts.level !== this.settings.level) { this.settings.level = opts.level; store.saveSettings(this.settings); }
     this.world = new World({ seed: opts.seed ?? (Date.now() >>> 0), level: this.settings.level, progress: store.loadProgress() });
     this.audio.setSettings(this.settings);
+    this.i18n.set(this.settings.lang);
+    this.input.rumbleEnabled = this.settings.rumble;
+    if (opts.title === false) this.screen = 'play';
     // Chromium counts a controller press as a gesture only inside the game's own polling: unlock the sound there.
     this.input.onGesture = () => { void this.audio.resume(); };
   }
 
-  /** Change the music, effects or voice volume (0–1) and save it (the settings screen comes with T15). */
-  setVolumes(v: Partial<Pick<Settings, 'music' | 'sfx' | 'voice'>>) {
-    Object.assign(this.settings, v);
+  /** Change the music, effects or voice volume (0–1) and save it. */
+  setVolumes(v: Partial<Pick<Settings, 'music' | 'sfx' | 'voice'>>) { this.updateSettings(v); }
+
+  /** Change settings (task T15): saved at once and applied at once. The level goes through `setLevel`. */
+  updateSettings(patch: Partial<Omit<Settings, 'level'>>) {
+    Object.assign(this.settings, patch);
     store.saveSettings(this.settings);
     this.audio.setSettings(this.settings);
+    this.i18n.set(this.settings.lang);
+    this.input.rumbleEnabled = this.settings.rumble;
+    // The farmer's voice follows the language (voice playback, T14): reloads its clips when the language changed.
+    if ('lang' in patch) void this.updateVoiceLanguage();
+  }
+
+  /** The language of the parent screens and the farmer's voice: the setting, or the browser's (task T15). */
+  get lang(): LangCode { return this.i18n.lang; }
+
+  /** The title's "any button": the game starts (task T15). The sound unlocks on the same gesture. */
+  start() {
+    if (this.screen !== 'title') return;
+    this.screen = 'play';
+    this.input.clearPresses();
+    void this.audio.resume();
+    this.audio.play('ui-confirm');
+  }
+
+  /** Pause (Options, Esc, the pause icon): the world stops ticking and the game's sounds go quiet (D60). */
+  openPause() {
+    if (this.screen !== 'play') return;
+    this.screen = 'pause';
+    this.audio.setPaused(true);
+    this.audio.play('ui-pause');
+    this.input.clearPresses();
+    this.input.touch.clear();
+  }
+
+  /** Back to the game from any menu screen. */
+  resume() {
+    if (this.screen === 'play' || this.screen === 'title') return;
+    this.screen = 'play';
+    this.audio.setPaused(false);
+    this.audio.play('ui-resume');
+    this.input.clearPresses();
+    this.input.touch.clear();
+  }
+
+  /** Reset progress (settings, after a confirm): eggs, days and the task start over; the settings stay (T15). */
+  resetProgress() {
+    this.world.resetProgress();
+    store.saveProgress(this.world.progress);
+    this.world.dirty = false;
   }
 
   /**
@@ -75,11 +133,12 @@ export class App {
    * the language stays the same. Never throws; without clips the farmer is just silent.
    */
   updateVoiceLanguage(): Promise<number> {
-    return this.voice.setLanguage(resolveLang((this.settings as { lang?: unknown }).lang));
+    return this.voice.setLanguage(resolveLang(this.settings.lang));
   }
 
   /** Change the counting level (§6) and save it. */
   setLevel(level: Level) {
+    if (level === this.settings.level && level === this.world.level) return;
     this.settings.level = level;
     store.saveSettings(this.settings);
     this.world.setLevel(level);
@@ -97,11 +156,14 @@ export class App {
   /** Called every rendered frame with the elapsed time in ms. Runs fixed 60 Hz steps; returns how many. */
   frame(nowMs: number, deltaMs: number): number {
     this.input.poll(nowMs);
-    if (this.hidden) return 0;
+    // Keep the screen on during play (§7); the menus and the title let it sleep.
+    this.platform.setKeepAwake(this.screen === 'play' && !this.hidden);
+    // Only play runs the world: the title and the menus freeze it (D60).
+    if (this.hidden || this.screen !== 'play') return 0;
     this.acc += Math.min(deltaMs, MAX_FRAME_MS);
     const stepMs = 1000 / TICK_HZ;
     let steps = 0;
-    while (this.acc >= stepMs) {
+    while (this.acc >= stepMs && this.screen === 'play') {
       this.acc -= stepMs;
       this.step(this.input.takePlayerInput());
       steps++;
@@ -126,6 +188,8 @@ export class App {
     const input = this.tapMove.steer(this.world, raw);
     this.lastInput = input;
     for (const k of ['pounce', 'release', 'sack', 'back', 'pause', 'any'] as const) if (input[k]) this.inputSeen[k]++;
+    // Options, Esc or the pause icon: the menu opens and this tick never reaches the world (T15).
+    if (input.pause) { this.acc = 0; this.openPause(); return; }
     this.world.tick(input);
     this.sound.step(this.world);
     this.speech.step(this.world);
@@ -149,5 +213,7 @@ export class App {
     this.hidden = hidden;
     this.audio.setHidden(hidden);
     if (hidden) this.input.clearPresses();
+    // Coming back to the game finds it paused, so nobody is surprised by a running fox (D60).
+    if (hidden) this.openPause();
   }
 }

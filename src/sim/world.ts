@@ -314,7 +314,10 @@ export class World implements HenWorld {
     else this.emit({ type: 'task', n: p.task.n });
   }
 
-  /** Change the counting level (§6). A task outside the new level's range is replaced (not during a delivery). */
+  /**
+   * Change the counting level (§6). The current task keeps its N; the next task comes from the new level's range
+   * (task T15). Only a saved task found outside the range when the world starts is replaced (`begin`).
+   */
   setLevel(level: Level) {
     if (level !== this.level) {
       // A new level starts a new run toward the next suggestion (§6, D24).
@@ -323,7 +326,21 @@ export class World implements HenWorld {
       this.dirty = true;
     }
     this.level = level;
-    if (this.started && !this.delivery && !this.evening && this.task && !inQuota(level, this.task.n)) this.startTask();
+  }
+
+  /**
+   * The parent erased the progress (settings, task T15): eggs, days, the coop yard and the task start over; the hens
+   * in the sack go back to being free (the sack empties), the hens on the map stay where they are.
+   */
+  resetProgress() {
+    Object.assign(this.progress, newProgress());
+    this.delivery = null;
+    this.evening = null;
+    this.sackView = null;
+    const f = this.fox;
+    f.sack = 0; f.state = 'idle'; f.stateT = 0; f.z = 0; f.buffered = false; f.pounce = null;
+    this.dirty = true;
+    if (this.started) this.startTask();
   }
 
   /** A new task: N within the level's range, never the same N twice in a row (§3.1.1). */
