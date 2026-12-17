@@ -1,5 +1,6 @@
 /**
- * The farm's furniture for tasks and deliveries, as placeholders (milestone M1; art in T11, T12): the farmer, his
+ * The farm's furniture for tasks and deliveries (the board as placeholders until T12; the farmer and the hens in
+ * the coop yard drawn from their sheets, T11): the farmer, his
  * task board with the digit and the ten-frame of dots (§3.1.2), the count playing hen by hen with extras beside
  * the board (§3.5.2, §3.5.3), the glowing gate spot and the give prompt (§3.5.1), and the hens in the coop yard
  * (§3.6.2). Reads the world; never changes it. What each counting level shows follows src/sim/levels.ts (§6, T08).
@@ -10,6 +11,11 @@ import { T } from '../sim/tuning.ts';
 import { depthKey, toScreen } from './iso.ts';
 import { Digits } from './digits.ts';
 import { boardSlots, wrongFeedback, type WrongFeedback } from '../sim/levels.ts';
+import { sackStage } from '../sim/fox.ts';
+import { facingOf } from '../sim/geom.ts';
+import type { Facing8 } from '../assets/spec.ts';
+import { deliverySackHens, farmerAnim, sackVariant } from './anims.ts';
+import { pickFrame, pointOf, showFrame } from './sheets.ts';
 
 /** World-space overlays: above every character, below the screen HUD. */
 export const D_BOARD = 900_000;
@@ -128,23 +134,68 @@ export class BoardView {
   }
 }
 
-/** The farmer: hops for joy on an exact delivery, sways while explaining a wrong one. */
+/**
+ * The farmer (§3.1, §3.5, §3.6.3), drawn from his sheet: he faces the fox, bends to take each hen out of the sack
+ * at his feet and lifts it to the board, cheers for exactly N, points at the extras for too many, opens his hands
+ * for too few, hands the sack back, and waves in the evening. The sack at his feet shows what is left in it.
+ */
 export class FarmerView {
-  private img: Phaser.GameObjects.Image;
-  private shadow: Phaser.GameObjects.Image;
+  private img: Phaser.GameObjects.Sprite;
+  readonly shadow: Phaser.GameObjects.Image;
+  private sack: Phaser.GameObjects.Sprite;
+  /** The hen he is lifting to the board. */
+  private hen: Phaser.GameObjects.Sprite;
+  private countAt: number | null = null;
+  /** What he shows now (tests and screenshots). */
+  anim = 'idle';
   constructor(scene: Phaser.Scene, world: World) {
-    const p = toScreen(world.farmer.x, world.farmer.y);
-    this.shadow = scene.add.image(p.x, p.y, 'ph-shadow').setDepth(depthKey(world.farmer.x, world.farmer.y) - 0.002);
-    this.img = scene.add.image(p.x, p.y, 'ph-farmer').setOrigin(0.5, 1).setDepth(depthKey(world.farmer.x, world.farmer.y));
+    const { x, y } = world.farmer;
+    const p = toScreen(x, y), d = depthKey(x, y);
+    this.shadow = scene.add.image(Math.round(p.x), Math.round(p.y), 'shadow-farmer', 0).setDepth(d - 0.002);
+    this.img = scene.add.sprite(Math.round(p.x), Math.round(p.y), 'farmer', 0).setDepth(d);
+    this.sack = scene.add.sprite(0, 0, 'fox-sack', 0).setVisible(false);
+    this.hen = scene.add.sprite(0, 0, 'hen', 0).setVisible(false);
   }
-  update(world: World, time: number) {
-    const p = toScreen(world.farmer.x, world.farmer.y);
+  /** A hen was counted onto the board (§3.5.2). */
+  counted(now: number) { this.countAt = now; }
+  update(world: World, now: number) {
+    const { farmer, fox } = world;
     const d = world.delivery;
-    const hop = d?.phase === 'celebrate' ? Math.round(Math.abs(Math.sin(time / 120)) * 5) : 0;
-    const sway = d?.phase === 'verdict' && d.outcome.kind !== 'exact' ? Math.round(Math.sin(time / 160) * 2) : 0;
-    const counting = d?.phase === 'count' ? Math.round(Math.abs(Math.sin(time / 100))) : 0;
-    this.img.setPosition(Math.round(p.x) + sway, Math.round(p.y) - hop - counting);
-    this.shadow.setScale(hop ? 0.8 : 1);
+    if (!d) this.countAt = null;
+    const p = toScreen(farmer.x, farmer.y), depth = depthKey(farmer.x, farmer.y);
+    const pick = farmerAnim({ now, delivery: d, evening: !!world.evening, countAt: this.countAt });
+    this.anim = pick.anim;
+    // He looks at the fox when it is near (or at the gate during a delivery), else down the screen.
+    const near = Math.hypot(fox.x - farmer.x, fox.y - farmer.y) < 7;
+    // Counting, pointing and opening his hands, he turns to the board on his right (screen) side.
+    const toBoard = ['count', 'point', 'shrug', 'cheer'].includes(pick.anim);
+    // He never turns his back on the child: up-screen facings become the side ones.
+    const front: Record<string, Facing8> = { N: 'S', NE: 'E', NW: 'W' };
+    const toFox = facingOf(fox.x - farmer.x, fox.y - farmer.y);
+    const look: Facing8 = world.evening || toBoard || (!near && !d) ? 'S' : front[toFox] ?? toFox;
+    const fr = pickFrame('farmer', pick.anim, pick.ms, look, null, pick.frame);
+    showFrame(this.img, 'farmer', fr);
+    this.img.setPosition(Math.round(p.x), Math.round(p.y));
+    // The sack stands at his feet on the board side while he counts; after a wrong count it hops back onto the
+    // fox (D4, D52).
+    const hens = d ? deliverySackHens(d) : null;
+    this.sack.setVisible(hens !== null);
+    if (hens !== null) {
+      const k = d!.phase === 'back' ? Math.min(1, d!.phaseT / T.sackBackTicks) : 0;
+      const fx = farmer.x + 0.55, fy = farmer.y - 0.05;
+      const sx = fx + (fox.x - fx) * k, sy = fy + (fox.y - fy) * k;
+      const sp = toScreen(sx, sy);
+      const variant = sackVariant(sackStage(hens)) ?? 'empty';
+      showFrame(this.sack, 'fox-sack', pickFrame('fox-sack', variant === 'empty' ? 'still' : 'wriggle', now, 'S', variant));
+      this.sack.setPosition(Math.round(sp.x), Math.round(sp.y - Math.sin(k * Math.PI) * 10)).setDepth(depthKey(sx, sy));
+    }
+    // The hen in his hand on its way to the board.
+    const hand = pick.anim === 'count' ? pointOf('farmer', 'count', fr, 'hand') : null;
+    this.hen.setVisible(!!hand && pick.ms < 300);
+    if (hand) {
+      showFrame(this.hen, 'hen', pickFrame('hen', 'flap', pick.ms, fr.flip ? 'SW' : 'SE'));
+      this.hen.setPosition(Math.round(p.x) + hand.x, Math.round(p.y) + hand.y + 6).setDepth(depth + 0.001);
+    }
   }
 }
 
@@ -171,7 +222,7 @@ export class GateView {
 export class CoopView {
   private scene: Phaser.Scene;
   private spots: { x: number; y: number }[] = [];
-  private hens: Phaser.GameObjects.Image[] = [];
+  private hens: { body: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image }[] = [];
   constructor(scene: Phaser.Scene, world: World) {
     this.scene = scene;
     const { map } = world;
@@ -180,15 +231,24 @@ export class CoopView {
     // Three places per tile of the run, spread out.
     for (const [ox, oy] of [[0.5, 0.5], [0.25, 0.8], [0.8, 0.25]]) for (const t of run) this.spots.push({ x: t.x + ox, y: t.y + oy });
   }
-  update(world: World, time: number) {
+  update(world: World, now: number) {
     const n = Math.min(world.progress.coopHens, this.spots.length);
-    while (this.hens.length < n) this.hens.push(this.scene.add.image(0, 0, 'ph-hen').setOrigin(0.5, 1));
-    this.hens.forEach((img, i) => {
+    while (this.hens.length < n) {
+      this.hens.push({ shadow: this.scene.add.image(0, 0, 'shadow-hen', 0), body: this.scene.add.sprite(0, 0, 'hen', 0) });
+    }
+    const facings: Facing8[] = ['S', 'SE', 'SW', 'E', 'W', 'NE', 'NW', 'N'];
+    this.hens.forEach((h, i) => {
       const s = this.spots[i];
-      if (i >= n) { img.setVisible(false); return; }
-      const p = toScreen(s.x, s.y);
-      const peck = Math.floor(time / 400 + i * 1.7) % 5 === 0;
-      img.setVisible(true).setTexture(peck ? 'ph-hen-peck' : 'ph-hen').setFlipX(i % 2 === 1).setPosition(Math.round(p.x), Math.round(p.y)).setDepth(depthKey(s.x, s.y));
+      const on = i < n;
+      h.body.setVisible(on); h.shadow.setVisible(on);
+      if (!on) return;
+      const p = toScreen(s.x, s.y), d = depthKey(s.x, s.y);
+      // Each hen pecks in its own rhythm and turns now and then.
+      const cycle = 1600 + (i % 4) * 230, k = (now + i * 613) % cycle;
+      const facing = facings[(i * 3 + Math.floor((now + i * 977) / 5200)) % facings.length];
+      showFrame(h.body, 'hen', k < 300 ? pickFrame('hen', 'peck', k, facing) : pickFrame('hen', 'idle', now + i * 211, facing));
+      h.body.setPosition(Math.round(p.x), Math.round(p.y)).setDepth(d);
+      h.shadow.setPosition(Math.round(p.x), Math.round(p.y)).setDepth(d - 0.002);
     });
   }
 }

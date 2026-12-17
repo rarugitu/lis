@@ -10,6 +10,9 @@ import type { World } from '../sim/world.ts';
 import { FollowCamera } from './camera.ts';
 import { depthKey, mapBounds, toGround, toScreen, type Bounds, type Point } from './iso.ts';
 import { BOXES, GROUND_COLORS, makeActorTextures, makeGlyphTextures, makeHudTextures, makePlaceholderTextures, makeTouchTextures } from './placeholders.ts';
+import { drawScenery, preloadScenery, sceneryOf } from './scenery.ts';
+import { Effects } from './fx.ts';
+import { preloadCharacters } from './sheets.ts';
 import { TouchControls } from './touch.ts';
 import { touchRects } from '../input/touch.ts';
 import { FOX_BODY_LIFT, FoxView, HEN_BODY_LIFT, HenViews } from './actors.ts';
@@ -17,7 +20,7 @@ import { hiddenBehind } from './neverlost.ts';
 import { T } from '../sim/tuning.ts';
 import type { Tile } from '../sim/map.ts';
 import { Hud } from './hud.ts';
-import { BoardView, CoopView, FarmerView, GateView } from './board.ts';
+import { BoardView, CoopView, D_BOARD, FarmerView, GateView } from './board.ts';
 import type { WorldEvent } from '../sim/types.ts';
 
 /** How tall a tile's prop stands, pixels, for hiding what is behind it (§4): the blocking props only. */
@@ -50,12 +53,15 @@ export class FarmScene extends Phaser.Scene {
   /** Is the fox hidden behind a prop (it shows as an outline, §4)? And which hens near it are. */
   foxHidden = false;
   readonly hiddenHens = new Set<number>();
+  private fx!: Effects;
 
   constructor() { super('farm'); }
 
   get app(): App { return this.registry.get('app') as App; }
   get world(): World { return this.app.world; }
   get map(): FarmMap { return this.world.map; }
+
+  preload() { preloadScenery(this); preloadCharacters(this); }
 
   create() {
     this.cameras.main.setBackgroundColor(GROUND_COLORS.forest[0]);
@@ -65,14 +71,15 @@ export class FarmScene extends Phaser.Scene {
     makeHudTextures(this);
     makeTouchTextures(this);
     this.bounds = mapBounds(this.map.cols, this.map.rows);
-    this.buildGround();
-    this.buildProps();
+    // Generated art (T10, src/render/scenery.ts); the placeholder shapes stay as the fallback without it.
+    if (!drawScenery(this, this.map)) { this.buildGround(); this.buildProps(); }
     this.foxView = new FoxView(this);
     this.henViews = new HenViews(this, this.map);
     this.farmer = new FarmerView(this, this.world);
     this.gate = new GateView(this, this.world);
     this.coop = new CoopView(this, this.world);
     this.board = new BoardView(this, this.world);
+    this.fx = new Effects(this);
     // On an iPad (or with ?touch): the wheel, the buttons and tap-to-move (§5, task T09). The HUD keeps clear of them.
     const touch = this.app.platform.touchControls;
     this.hud = new Hud(this, { rightInset: touch ? 26 : 0, avoid: () => (this.touch ? touchRects(this.touch.layout) : []) });
@@ -141,7 +148,7 @@ export class FarmScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     this.app.frame(time, delta);
-    for (const e of this.app.takeEvents()) this.onEvent(e);
+    for (const e of this.app.takeEvents()) this.onEvent(e, time);
     const { fox } = this.world;
     // Never lost (§4): the fox, and hens near it, show as outlines when a prop in front hides them.
     this.foxHidden = hiddenBehind(this.map, fox.x, fox.y, FOX_BODY_LIFT + fox.z * 16, propHeight);
@@ -149,12 +156,13 @@ export class FarmScene extends Phaser.Scene {
     for (const h of this.world.hens) {
       if (Math.hypot(h.x - fox.x, h.y - fox.y) <= T.outlineHenRange && hiddenBehind(this.map, h.x, h.y, HEN_BODY_LIFT, propHeight)) this.hiddenHens.add(h.id);
     }
-    this.foxView.update(fox, time, this.foxHidden);
+    this.foxView.update(this.world, time, this.foxHidden);
     this.henViews.update(this.world.hens, time, this.hiddenHens);
     this.farmer.update(this.world, time);
     this.gate.update(this.world, time);
     this.coop.update(this.world, time);
     this.board.update(this.world, time);
+    this.fx.update(time);
     this.hud.update(this.world, time);
     this.touch?.update(time);
     this.target = toScreen(fox.x, fox.y);
@@ -169,23 +177,43 @@ export class FarmScene extends Phaser.Scene {
     this.applyCamera();
   }
 
-  /** Placeholder effects for world events (the real ones come with the art and sound, T11, T13). */
-  private onEvent(e: WorldEvent) {
+  /** Effects for world events (T11): feathers, dust, sparkles and hearts; the sack wriggles, bushes rustle. */
+  private onEvent(e: WorldEvent, now: number) {
+    const { world, fx } = this;
     switch (e.type) {
-      case 'catch': this.feathers(e.x, e.y); break;
-      case 'sack-full': this.foxView.bulge = 18; break;
-      case 'exactly': this.feathers(this.world.farmer.x, this.world.farmer.y); break;
+      case 'pounce': fx.dust(e.x, e.y, now); break;
+      case 'land': fx.dust(e.x, e.y, now); break;
+      case 'catch': fx.feathers(e.x, e.y, now); this.foxView.jiggle(now); break;
+      case 'sack-full': fx.feathers(e.x, e.y, now); this.foxView.jiggle(now); break;
+      case 'release': fx.feathers(e.x, e.y, now); this.foxView.released(now); break;
+      case 'hide': {
+        const h = world.hen(e.henId);
+        const t = h?.cover ?? { x: Math.floor(e.x), y: Math.floor(e.y) };
+        sceneryOf(this)?.play({ x: Math.floor(t.x), y: Math.floor(t.y) }, 'rustle');
+        break;
+      }
+      case 'count': this.farmer.counted(now); break;
+      case 'exactly': {
+        const f = world.farmer;
+        fx.hearts(f.x, f.y, 40, now);
+        fx.hearts(world.fox.x, world.fox.y, 28, now + 400, 2);
+        this.sparkles(now, 4);
+        break;
+      }
+      case 'golden-egg': this.sparkles(now, 5); break;
+      case 'egg': this.sparkles(now, 2); break;
+      case 'evening-egg': this.sparkles(now, 1); break;
       default: break;
     }
   }
 
-  /** A puff of feathers (§3.3.4). */
-  private feathers(x: number, y: number) {
-    const p = toScreen(x, y, 0.3);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const f = this.add.image(p.x, p.y, 'ph-feather').setDepth(depthKey(x, y) + 0.5);
-      this.tweens.add({ targets: f, x: p.x + Math.cos(a) * 10, y: p.y + Math.sin(a) * 6 - 4, alpha: 0, angle: 90, duration: 450, onComplete: () => f.destroy() });
+  /** Sparkles round the farmer's board, spaced in time (no flashing, T11). */
+  private sparkles(now: number, n: number) {
+    const f = toScreen(this.world.farmer.x, this.world.farmer.y);
+    const d = D_BOARD + 5;
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + now / 1000;
+      this.fx.sparkle(f.x + 22 + Math.cos(a) * 20, f.y - 56 + Math.sin(a) * 12, d, now);
     }
   }
 

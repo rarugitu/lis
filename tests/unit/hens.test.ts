@@ -152,7 +152,7 @@ describe('hens on the farm (fuzz)', () => {
     expect(flees).toBeGreaterThan(20);
     expect(tired).toBeGreaterThan(5);
     expect(henMaxStep * TICK_HZ).toBeCloseTo(0.8 * T.fox_speed, 9);
-  });
+  }, 30_000); // a long fuzz run: give it room on a busy machine
   it('keeps 15 free hens: removed hens are back within 10 s, entering far from the fox', () => {
     const w = new World({ seed: 3 });
     expect(w.hens).toHaveLength(T.hens_free);

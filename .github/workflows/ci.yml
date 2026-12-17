@@ -45,6 +45,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Generated art (PRD Appendix B): draw it, then check it is valid and deterministic.
+      - run: npm run assets
+      - run: npm run assets:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
