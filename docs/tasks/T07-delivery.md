@@ -32,12 +32,12 @@ exactly N ends the task. Five tasks make a day.
 
 ## Acceptance criteria
 
-- [ ] Delivering exactly N completes the task; N ± 1 and N ± 3 return every hen to the sack.
-- [ ] A golden egg only for a task whose first delivery was exact.
-- [ ] 1,000 generated tasks per level stay within its range and never repeat N back to back.
-- [ ] After the fifth task the evening state starts and counts the day's eggs; then a new day begins.
-- [ ] Progress survives a reload.
-- [ ] The count takes `count_step` × hens and can't be skipped by mashing.
+- [x] Delivering exactly N completes the task; N ± 1 and N ± 3 return every hen to the sack.
+- [x] A golden egg only for a task whose first delivery was exact.
+- [x] 1,000 generated tasks per level stay within its range and never repeat N back to back.
+- [x] After the fifth task the evening state starts and counts the day's eggs; then a new day begins.
+- [x] Progress survives a reload.
+- [x] The count takes `count_step` × hens and can't be skipped by mashing.
 
 ## Tests
 

@@ -75,3 +75,167 @@ export function makePlaceholderTextures(scene: Phaser.Scene) {
     });
   }
 }
+
+/** Fill an ellipse pixel row by pixel row (crisp at every scale). */
+function ellipse(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number, color: string) {
+  ctx.fillStyle = color;
+  for (let y = -ry; y < ry; y++) {
+    const t = (y + 0.5) / ry;
+    const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t)));
+    if (hw > 0) ctx.fillRect(Math.round(cx - hw), Math.round(cy + y), hw * 2, 1);
+  }
+}
+
+/** Placeholder colours of the characters (task T04 on); the character art replaces them (T11). */
+export const ACTOR_COLORS = {
+  fox: '#e2742a', foxDark: '#9c4416', foxLight: '#fbf1e0',
+  hen: '#fbf7ef', henShade: '#d8d0c0', comb: '#e0403a', beak: '#f0b030', eye: '#2a1a10',
+} as const;
+
+/**
+ * Character placeholders (milestone M1): ph-shadow (a ground shadow), ph-fox (the fox's body; its origin is the
+ * point between its feet), ph-nose (the facing mark), ph-tail.
+ */
+export function makeActorTextures(scene: Phaser.Scene) {
+  const tex = scene.textures;
+  if (tex.exists('ph-fox')) return;
+  const make = (key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) => {
+    const t = tex.createCanvas(key, w, h);
+    if (!t) return;
+    draw(t.context);
+    t.refresh();
+  };
+  make('ph-shadow', 16, 6, (ctx) => ellipse(ctx, 8, 3, 8, 3, 'rgba(0,0,0,0.35)'));
+  make('ph-fox', 16, 16, (ctx) => {
+    ellipse(ctx, 8, 10, 7, 5, ACTOR_COLORS.foxDark);
+    ellipse(ctx, 8, 9, 6, 5, ACTOR_COLORS.fox);
+    ellipse(ctx, 8, 11, 3, 2, ACTOR_COLORS.foxLight);
+    // ears
+    ctx.fillStyle = ACTOR_COLORS.fox;
+    ctx.fillRect(4, 2, 2, 3); ctx.fillRect(10, 2, 2, 3);
+    ctx.fillStyle = ACTOR_COLORS.foxDark;
+    ctx.fillRect(4, 1, 2, 1); ctx.fillRect(10, 1, 2, 1);
+  });
+  make('ph-nose', 4, 4, (ctx) => { ellipse(ctx, 2, 2, 2, 2, ACTOR_COLORS.foxLight); ctx.fillStyle = '#2a1a10'; ctx.fillRect(1, 1, 2, 2); });
+  make('ph-tail', 8, 6, (ctx) => { ellipse(ctx, 4, 3, 4, 3, ACTOR_COLORS.fox); ellipse(ctx, 5, 3, 2, 2, ACTOR_COLORS.foxLight); });
+
+  // Hens face right; the renderer flips them. Origin: the point between the feet (0.5, 1).
+  const c = ACTOR_COLORS;
+  const henHead = (ctx: CanvasRenderingContext2D, x: number, y: number) => {
+    ellipse(ctx, x, y, 2, 2, c.hen);
+    ctx.fillStyle = c.comb; ctx.fillRect(x - 1, y - 3, 2, 1); ctx.fillRect(x, y - 4, 1, 1);
+    ctx.fillStyle = c.beak; ctx.fillRect(x + 2, y - 1, 2, 1);
+    ctx.fillStyle = c.eye; ctx.fillRect(x + 1, y - 1, 1, 1);
+  };
+  make('ph-hen', 12, 12, (ctx) => {
+    ellipse(ctx, 5, 8, 5, 3, c.henShade);
+    ellipse(ctx, 5, 7, 4, 3, c.hen);
+    ctx.fillStyle = c.beak; ctx.fillRect(4, 11, 1, 1); ctx.fillRect(6, 11, 1, 1);
+    henHead(ctx, 8, 5);
+  });
+  make('ph-hen-peck', 12, 12, (ctx) => {
+    ellipse(ctx, 5, 8, 5, 3, c.henShade);
+    ellipse(ctx, 5, 7, 4, 3, c.hen);
+    ctx.fillStyle = c.beak; ctx.fillRect(4, 11, 1, 1); ctx.fillRect(6, 11, 1, 1);
+    henHead(ctx, 8, 8);
+  });
+  // Tired: sits flat, eyes shut.
+  make('ph-hen-tired', 12, 12, (ctx) => {
+    ellipse(ctx, 5, 10, 5, 2, c.henShade);
+    ellipse(ctx, 5, 9, 5, 2, c.hen);
+    ellipse(ctx, 8, 7, 2, 2, c.hen);
+    ctx.fillStyle = c.comb; ctx.fillRect(7, 4, 2, 1);
+    ctx.fillStyle = c.beak; ctx.fillRect(10, 7, 2, 1);
+    ctx.fillStyle = c.eye; ctx.fillRect(8, 7, 2, 1);
+  });
+  // Hiding: only the head pokes out of the leaves (§3.3.3).
+  make('ph-hen-head', 8, 7, (ctx) => henHead(ctx, 3, 4));
+  // The sack on the fox's back in its three sizes (§3.4.2), hen heads peeking out of the bigger ones.
+  for (const [stage, rx, ry] of [[1, 4, 3], [2, 5, 4], [3, 6, 5]] as const) {
+    make(`ph-sack-${stage}`, 14, 14, (ctx) => {
+      ellipse(ctx, 7, 14 - ry - 1, rx + 1, ry + 1, '#5c3a1a');
+      ellipse(ctx, 7, 14 - ry - 1, rx, ry, '#a8743c');
+      ctx.fillStyle = '#5c3a1a'; ctx.fillRect(6, 14 - 2 * ry - 2, 3, 2);
+      if (stage >= 2) { ctx.fillStyle = c.hen; ctx.fillRect(4, 14 - 2 * ry - 3, 2, 2); ctx.fillStyle = c.comb; ctx.fillRect(4, 14 - 2 * ry - 4, 2, 1); }
+      if (stage >= 3) { ctx.fillStyle = c.hen; ctx.fillRect(9, 14 - 2 * ry - 3, 2, 2); ctx.fillStyle = c.comb; ctx.fillRect(9, 14 - 2 * ry - 4, 2, 1); }
+    });
+  }
+  make('ph-feather', 3, 2, (ctx) => { ctx.fillStyle = c.hen; ctx.fillRect(0, 0, 3, 1); ctx.fillRect(1, 1, 1, 1); });
+  // A small hen icon for the board, the extras and the difference (§3.5).
+  make('ph-hen-icon', 9, 8, (ctx) => {
+    ellipse(ctx, 4, 5, 4, 3, c.henShade); ellipse(ctx, 4, 5, 3, 2, c.hen);
+    ellipse(ctx, 6, 3, 2, 2, c.hen);
+    ctx.fillStyle = c.comb; ctx.fillRect(5, 0, 2, 1);
+    ctx.fillStyle = c.beak; ctx.fillRect(8, 3, 1, 1);
+    ctx.fillStyle = c.eye; ctx.fillRect(6, 2, 1, 1);
+  });
+  // A glow behind extra hens (§3.5.3).
+  make('ph-glow', 13, 12, (ctx) => { ellipse(ctx, 6.5, 6, 6, 6, 'rgba(255,230,90,0.55)'); ellipse(ctx, 6.5, 6, 4, 4, 'rgba(255,240,150,0.6)'); });
+  // The board's dots and empty slots (§3.1.2 ten-frame).
+  make('ph-dot', 7, 7, (ctx) => { ellipse(ctx, 3.5, 3.5, 3, 3, '#4a2c10'); });
+  make('ph-slot', 9, 8, (ctx) => { ctx.fillStyle = '#7a5428'; ctx.fillRect(0, 0, 9, 8); ctx.fillStyle = '#c89a5a'; ctx.fillRect(1, 1, 7, 6); });
+  // Eggs: a plain one and a golden one (§3.6.1).
+  make('ph-egg', 8, 10, (ctx) => { ellipse(ctx, 4, 5.5, 4, 4.5, '#8a7a60'); ellipse(ctx, 4, 5.5, 3, 3.5, '#fbf3e0'); ctx.fillStyle = '#ffffff'; ctx.fillRect(2, 3, 1, 2); });
+  make('ph-egg-gold', 8, 10, (ctx) => { ellipse(ctx, 4, 5.5, 4, 4.5, '#9a6a10'); ellipse(ctx, 4, 5.5, 3, 3.5, '#ffd23a'); ctx.fillStyle = '#fff6c0'; ctx.fillRect(2, 3, 1, 2); });
+  // A star for an exact delivery.
+  make('ph-star', 11, 11, (ctx) => {
+    const rows = ['.....#.....', '....###....', '....###....', '###########', '.#########.', '..#######..', '...#####...', '..###.###..', '.###...###.', '.##.....##.', '...........'];
+    rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '#') { ctx.fillStyle = '#ffd23a'; ctx.fillRect(x, y, 1, 1); } }));
+  });
+  // The farmer (§3.1.1): straw hat, blue overalls. Origin: between the feet.
+  make('ph-farmer', 14, 26, (ctx) => {
+    ctx.fillStyle = '#2a4a80'; ctx.fillRect(4, 16, 3, 10); ctx.fillRect(8, 16, 3, 10);
+    ctx.fillStyle = '#3a64b0'; ctx.fillRect(3, 11, 9, 8);
+    ctx.fillStyle = '#d0503a'; ctx.fillRect(3, 9, 9, 3); ctx.fillRect(1, 10, 2, 6); ctx.fillRect(12, 10, 2, 6);
+    ctx.fillStyle = '#f0c8a0'; ctx.fillRect(4, 3, 7, 6); ctx.fillRect(1, 15, 2, 2); ctx.fillRect(12, 15, 2, 2);
+    ctx.fillStyle = '#2a1a10'; ctx.fillRect(5, 5, 1, 1); ctx.fillRect(9, 5, 1, 1);
+    ctx.fillStyle = '#e8c860'; ctx.fillRect(1, 2, 13, 2); ctx.fillRect(4, 0, 7, 2);
+  });
+  // The give prompt over the fox at the gate (§3.5.1): a sack and an arrow.
+  make('ph-give', 15, 11, (ctx) => {
+    ctx.fillStyle = '#2a1a10'; ctx.fillRect(0, 0, 15, 11);
+    ctx.fillStyle = '#ffd23a'; ctx.fillRect(1, 1, 13, 9);
+    ellipse(ctx, 5, 6, 3, 3, '#a8743c'); ctx.fillStyle = '#5c3a1a'; ctx.fillRect(4, 2, 3, 1);
+    ctx.fillStyle = '#2a1a10'; ctx.fillRect(9, 5, 3, 1); ctx.fillRect(11, 4, 1, 3); ctx.fillRect(12, 5, 1, 1);
+  });
+  // "Press to go on" in the evening: a play triangle.
+  make('ph-next', 11, 11, (ctx) => {
+    ellipse(ctx, 5.5, 5.5, 5.5, 5.5, '#ffd23a');
+    ctx.fillStyle = '#2a1a10';
+    for (let y = 0; y < 5; y++) ctx.fillRect(4, 3 + y, y < 3 ? y + 1 : 5 - y, 1);
+  });
+  // A diamond that glows on the gate spot (§3.5.1).
+  make('ph-gate-glow', TILE_W, TILE_H, (ctx) => diamond(ctx, 0, 'rgba(255,240,120,0.9)'));
+  // "!" over an alerted hen (§3.3.2).
+  make('ph-alert', 5, 9, (ctx) => {
+    ctx.fillStyle = '#2a1a10'; ctx.fillRect(0, 0, 5, 9);
+    ctx.fillStyle = '#ffd23a'; ctx.fillRect(1, 1, 3, 4); ctx.fillRect(1, 6, 3, 2);
+  });
+}
+
+/** 3×5 pixel digits and signs for the placeholder board and HUD (kids read digits, not words). */
+const GLYPHS: Record<string, string> = {
+  '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111',
+  '4': '101101111001001', '5': '111100111001111', '6': '111100111101111', '7': '111001010010010',
+  '8': '111101111101111', '9': '111101111001111', '+': '000010111010000', '-': '000000111000000',
+};
+export const GLYPH_W = 5;
+export const GLYPH_H = 7;
+
+/** glyph-<ch>: a white 3×5 glyph with a dark outline, 5×7 pixels; tint it for colour. */
+export function makeGlyphTextures(scene: Phaser.Scene) {
+  if (scene.textures.exists('glyph-0')) return;
+  for (const [ch, bits] of Object.entries(GLYPHS)) {
+    const t = scene.textures.createCanvas(`glyph-${ch}`, GLYPH_W, GLYPH_H);
+    if (!t) continue;
+    const ctx = t.context;
+    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < 3 && y < 5 && bits[y * 3 + x] === '1';
+    ctx.fillStyle = '#2a1a10';
+    for (let y = -1; y <= 5; y++) for (let x = -1; x <= 3; x++) {
+      if (!on(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => on(x + dx, y + dy))) ctx.fillRect(x + 1, y + 1, 1, 1);
+    }
+    ctx.fillStyle = '#ffffff';
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) if (on(x, y)) ctx.fillRect(x + 1, y + 1, 1, 1);
+    t.refresh();
+  }
+}

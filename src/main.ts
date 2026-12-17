@@ -9,7 +9,11 @@ import { startPadTest } from './app/padtest.ts';
 declare const __APP_VERSION__: string;
 
 const params = new URLSearchParams(location.search);
-const app = new App({ version: __APP_VERSION__, dev: import.meta.env.DEV });
+const seed = params.has('seed') ? Number(params.get('seed')) >>> 0 : undefined;
+// Counting level until the parent corner exists (task T15): ?level=1|2|3, saved like the setting.
+const lv = Number(params.get('level'));
+const level = lv === 1 || lv === 2 || lv === 3 ? lv : undefined;
+const app = new App({ version: __APP_VERSION__, dev: import.meta.env.DEV, seed, level });
 
 const game = new Phaser.Game({
   type: Phaser.WEBGL,

@@ -30,12 +30,12 @@ Critter wandering and fleeing patterns in `src/sim/world.ts` (bugs, hedgehog), `
 
 ## Acceptance criteria
 
-- [ ] Every flee ends in `tired` within `hen_flee_time` plus one second; no hen flees forever.
-- [ ] A hen never moves faster than 80% of the fox's empty-sack speed.
-- [ ] A hen in `tired` stays put for `hen_tired_time`.
-- [ ] Hidden hens come out after the fox leaves; they are drawn with only the head showing (placeholder).
-- [ ] The free-hen count is back to 15 within 10 s after hens are removed.
-- [ ] Same seed, same inputs → same hen positions (determinism test).
+- [x] Every flee ends in `tired` within `hen_flee_time` plus one second; no hen flees forever.
+- [x] A hen never moves faster than 80% of the fox's empty-sack speed.
+- [x] A hen in `tired` stays put for `hen_tired_time`.
+- [x] Hidden hens come out after the fox leaves; they are drawn with only the head showing (placeholder).
+- [x] The free-hen count is back to 15 within 10 s after hens are removed.
+- [x] Same seed, same inputs → same hen positions (determinism test).
 
 ## Tests
 

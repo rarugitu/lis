@@ -27,11 +27,11 @@ The frog's tongue catch with generous aim in `src/sim/world.ts` (AC-01, AC-02) a
 
 ## Acceptance criteria
 
-- [ ] A hen inside the assist cone and range is caught in at least 9 of 10 pounces (randomized test, 1,000 tries).
-- [ ] The sack never holds more than 12; a pounce on a full sack leaves the hen free and fires `sack-full`.
-- [ ] Mashing release for 2 s lets out at most 5 hens (one per 0.4 s).
-- [ ] While the sack view is open, no hen or fox moves; closing it resumes exactly where it stopped.
-- [ ] The sack's size stage changes at 5 and 9 hens and it disappears at 0.
+- [x] A hen inside the assist cone and range is caught in at least 9 of 10 pounces (randomized test, 1,000 tries).
+- [x] The sack never holds more than 12; a pounce on a full sack leaves the hen free and fires `sack-full`.
+- [x] Mashing release for 2 s lets out at most 5 hens (one per 0.4 s).
+- [x] While the sack view is open, no hen or fox moves; closing it resumes exactly where it stopped.
+- [x] The sack's size stage changes at 5 and 9 hens and it disappears at 0.
 
 ## Tests
 

@@ -1,50 +1,69 @@
 /**
- * The farm scene (PRD §4): draws the farm map in 2:1 isometric with placeholder shapes, with a camera that follows
- * a point. Things are drawn in order of their ground position (depth key, src/render/iso.ts), so later the fox
- * passes behind trees and fences. With ?debug it shows tiles, collision, cover and spots, and (until the fox
- * exists, task T04) the arrow keys pan the camera.
+ * The farm scene (PRD §4): draws the farm map and the characters in 2:1 isometric with placeholder shapes, with a
+ * camera that follows the fox. Things are drawn in order of their ground position (depth key, src/render/iso.ts),
+ * so the fox passes behind trees and fences. With ?debug it shows tiles, collision, cover and spots.
  */
 import Phaser from 'phaser';
 import type { App } from '../app/app.ts';
-import { tileCenter, type FarmMap } from '../sim/map.ts';
+import type { FarmMap } from '../sim/map.ts';
+import type { World } from '../sim/world.ts';
 import { FollowCamera } from './camera.ts';
 import { depthKey, mapBounds, toGround, toScreen, type Bounds, type Point } from './iso.ts';
-import { BOXES, GROUND_COLORS, makePlaceholderTextures } from './placeholders.ts';
+import { BOXES, GROUND_COLORS, makeActorTextures, makeGlyphTextures, makePlaceholderTextures } from './placeholders.ts';
 import { drawScenery, preloadScenery } from './scenery.ts';
+import { FoxView, HenViews } from './actors.ts';
+import { Hud } from './hud.ts';
+import { BoardView, CoopView, FarmerView, GateView } from './board.ts';
+import type { WorldEvent } from '../sim/types.ts';
 
 /** Ground tiles sit below everything; the debug overlay above everything. */
 export const D_GROUND = -1_000_000;
 export const D_DEBUG = 1_000_000;
 
-/** Camera pan speed with the arrow keys in ?debug, in screen pixels per second. */
-const DEBUG_PAN_SPEED = 360;
-
 export class FarmScene extends Phaser.Scene {
   readonly cam = new FollowCamera();
   /** The ?debug overlay, or null when it's off. */
   debugLayer: Phaser.GameObjects.Container | null = null;
-  /** The point the camera follows, in screen pixels (world space). The fox takes this over in task T04. */
+  /** The point the camera follows, in screen pixels (world space): the fox. */
   target: Point = { x: 0, y: 0 };
+  /** The fox's direction of travel on the screen, for the camera's look-ahead. */
   private targetDir: Point = { x: 0, y: 0 };
   private bounds!: Bounds;
   private hover: Phaser.GameObjects.Text | null = null;
+  private foxView!: FoxView;
+  private henViews!: HenViews;
+  private hud!: Hud;
+  private board!: BoardView;
+  private farmer!: FarmerView;
+  private gate!: GateView;
+  private coop!: CoopView;
 
   constructor() { super('farm'); }
 
   get app(): App { return this.registry.get('app') as App; }
-  get map(): FarmMap { return this.app.map; }
+  get world(): World { return this.app.world; }
+  get map(): FarmMap { return this.world.map; }
 
   preload() { preloadScenery(this); }
 
   create() {
     this.cameras.main.setBackgroundColor(GROUND_COLORS.forest[0]);
     makePlaceholderTextures(this);
+    makeActorTextures(this);
+    makeGlyphTextures(this);
     this.bounds = mapBounds(this.map.cols, this.map.rows);
     // Generated art (T10, src/render/scenery.ts); the placeholder shapes stay as the fallback without it.
     if (!drawScenery(this, this.map)) { this.buildGround(); this.buildProps(); }
+    this.foxView = new FoxView(this);
+    this.henViews = new HenViews(this, this.map);
+    this.farmer = new FarmerView(this, this.world);
+    this.gate = new GateView(this, this.world);
+    this.coop = new CoopView(this, this.world);
+    this.board = new BoardView(this, this.world);
+    this.hud = new Hud(this);
     if (new URLSearchParams(location.search).has('debug')) this.buildDebug();
-    const start = tileCenter(this.map.spots.start);
-    this.target = toScreen(start.x, start.y);
+    const { fox } = this.world;
+    this.target = toScreen(fox.x, fox.y);
     this.cam.snap(this.target, this.scale.width, this.scale.height, this.bounds);
     this.applyCamera();
   }
@@ -106,20 +125,45 @@ export class FarmScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     this.app.frame(time, delta);
+    for (const e of this.app.takeEvents()) this.onEvent(e);
+    const { fox } = this.world;
+    this.foxView.update(fox, time);
+    this.henViews.update(this.world.hens, time);
+    this.farmer.update(this.world, time);
+    this.gate.update(this.world, time);
+    this.coop.update(this.world, time);
+    this.board.update(this.world, time);
+    this.hud.update(this.world, time);
+    this.target = toScreen(fox.x, fox.y);
+    const a = toScreen(0, 0), v = toScreen(fox.vx, fox.vy);
+    this.targetDir = { x: v.x - a.x, y: v.y - a.y };
     if (this.debugLayer) {
-      // Until the fox exists (task T04), movement input pans the camera in ?debug.
-      const { mx, my } = this.app.lastInput;
-      this.targetDir = { x: mx, y: my };
-      this.target = {
-        x: Math.max(this.bounds.left, Math.min(this.bounds.right, this.target.x + mx * DEBUG_PAN_SPEED * delta / 1000)),
-        y: Math.max(this.bounds.top, Math.min(this.bounds.bottom, this.target.y + my * DEBUG_PAN_SPEED * delta / 1000)),
-      };
       const p = this.input.activePointer;
       const gp = toGround(p.worldX, p.worldY);
       this.hover?.setText(`tile ${Math.floor(gp.x)},${Math.floor(gp.y)}  ground ${gp.x.toFixed(2)},${gp.y.toFixed(2)}`).setPosition(2, 2);
     }
     this.cam.update(delta, this.target, this.targetDir, this.scale.width, this.scale.height, this.bounds);
     this.applyCamera();
+  }
+
+  /** Placeholder effects for world events (the real ones come with the art and sound, T11, T13). */
+  private onEvent(e: WorldEvent) {
+    switch (e.type) {
+      case 'catch': this.feathers(e.x, e.y); break;
+      case 'sack-full': this.foxView.bulge = 18; break;
+      case 'exactly': this.feathers(this.world.farmer.x, this.world.farmer.y); break;
+      default: break;
+    }
+  }
+
+  /** A puff of feathers (§3.3.4). */
+  private feathers(x: number, y: number) {
+    const p = toScreen(x, y, 0.3);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const f = this.add.image(p.x, p.y, 'ph-feather').setDepth(depthKey(x, y) + 0.5);
+      this.tweens.add({ targets: f, x: p.x + Math.cos(a) * 10, y: p.y + Math.sin(a) * 6 - 4, alpha: 0, angle: 90, duration: 450, onComplete: () => f.destroy() });
+    }
   }
 
   private applyCamera() {

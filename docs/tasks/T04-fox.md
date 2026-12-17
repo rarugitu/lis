@@ -33,11 +33,11 @@ the frog's leap arc and landing check in `src/sim/world.ts`.
 
 ## Acceptance criteria
 
-- [ ] The fox runs at 4 tiles/s empty and at 4 × (1 − 0.025n) tiles/s with n hens, never below 75%.
-- [ ] Pushing diagonally into a wall slides along it.
-- [ ] A 10,000-tick random-input fuzz test never leaves the fox inside a blocking tile or stuck in place.
-- [ ] Pounce assist picks the nearest hen inside the cone and ignores hens outside it (unit test).
-- [ ] Pounce and shake timings match tuning; a buffered press starts on landing.
+- [x] The fox runs at 4 tiles/s empty and at 4 × (1 − 0.025n) tiles/s with n hens, never below 75%.
+- [x] Pushing diagonally into a wall slides along it.
+- [x] A 10,000-tick random-input fuzz test never leaves the fox inside a blocking tile or stuck in place.
+- [x] Pounce assist picks the nearest hen inside the cone and ignores hens outside it (unit test).
+- [x] Pounce and shake timings match tuning; a buffered press starts on landing.
 
 ## Tests
 
