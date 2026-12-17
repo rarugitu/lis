@@ -15,6 +15,7 @@ import { foxAnim, foxShadow, henAnim, sackVariant, type FoxOneShot } from './ani
 import { pickFrame, pointOf, showFrame } from './sheets.ts';
 import { frameIndex, getSpec } from '../assets/spec.ts';
 import { outlineSheet } from './sheets.ts';
+import { uiImage } from './ui-art.ts';
 
 /** Outlines of hidden characters draw above every prop, below the board and the HUD (§4 "never lost"). */
 export const D_OUTLINE = 800_000;
@@ -105,7 +106,7 @@ export class HenViews {
         s = {
           shadow: this.scene.add.image(0, 0, 'shadow-hen', 0),
           body: this.scene.add.sprite(0, 0, 'hen', 0),
-          alert: this.scene.add.image(0, 0, 'ph-alert').setOrigin(0.5, 1),
+          alert: uiImage(this.scene, 0, 0, 'ui-alert'),
           outline: this.scene.add.sprite(0, 0, outlineSheet(this.scene, 'hen', '#ffffff', 'rgba(255,255,255,0.45)'), 0).setDepth(D_OUTLINE).setVisible(false),
         };
         this.sprites.set(h.id, s);

@@ -485,26 +485,46 @@ Sizes as proposed in D34. The generator builds each character from rounded solid
 | `fx-sparkle` | 7×7 | (3, 3) | play 4×67: round the board for exactly N and the eggs, at least 350 ms apart (D54) |
 | `fx-heart` | 7×6 | (3, 5) | beat 2×200 (loop): float up from the farmer and the fox for exactly N |
 
-### B.6 UI (T12; proposals)
+### B.6 UI (T12)
+
+Drawn by `tools/artgen/assets/ui*.ts`. Every size is drawn, never scaled at runtime (AT-05, D55); 9-slice panels stretch only their edges. Pictures, digits and dots only: kids never read.
 
 | ID | Frame | Anchor | Notes |
 |---|---|---|---|
-| `ui-board` | 24×24 | (0, 0) | the farmer's task board, 9-slice (8 px corners) |
-| `ui-digit` | 12×16 | (6, 8) | big digits 0–9 for the task board and the count |
-| `ui-dot` | 7×7 | (3, 3) | on, off: the dots that show N |
-| `ui-slot` | 14×14 | (7, 7) | empty, hen, extra: ten-frame slots |
-| `ui-pointer` | 16×16 | (8, 8) | hen, house: screen-edge pointers; bob 2×250 (loop) |
-| `ui-egg` | 12×14 | (6, 13) | egg, golden, empty: the day's basket |
-| `ui-outline` | 8×8 | (4, 4) | the colour of the hidden-fox outline |
+| `ui-board` | 24×24 | (0, 0) | the wooden task board (the farmer's and the corner one), 9-slice (8 px corners) |
+| `ui-post` | 8×48 | (4, 46) | the post under the farmer's board |
+| `ui-digit` | 14×18 | (7, 9) | digits 0–9 (12×16 with the outline): boards, the corner, the difference |
+| `ui-digit-big` | 26×34 | (13, 17) | digits 0–9 twice as big: the count over the sack view, the evening (D55) |
+| `ui-digit-small` | 9×11 | (4, 5) | digits 0–9 of the font: the egg totals |
+| `ui-sign` | 14×14 | (7, 7) | minus, plus: the difference of a wrong delivery (§6) |
+| `ui-slot` | 12×12 | (6, 6) | empty, extra: ten-frame cells (extra: yellow, beside the board) |
+| `ui-dot` | 9×9 | (4, 4) | on, off: the dots that show N (off blinks for "too few") |
+| `ui-hen` | 14×14 | (7, 7) | plain, glow: a hen on a cell, an extra hen glowing (§3.5.3) |
+| `ui-mark` | 20×22 | (10, 11) | many, few: level 3's arrow up or down (§6) |
+| `ui-star` | 17×17 | (8, 8) | exactly N (§3.5.2) |
+| `ui-egg` | 12×14 | (6, 7) | egg, golden, empty: the totals and the day's row (§3.6) |
+| `ui-egg-big` | 24×28 | (12, 14) | egg, golden: the reward over the board and the evening |
+| `ui-sack` | 24×24 | (0, 0) | the sack view's burlap panel, 9-slice (§3.4.4) |
+| `ui-cell` | 28×28 | (14, 14) | a straw nest of the sack view's ten-frame |
+| `ui-sack-hen` | 28×28 | (14, 14) | stand, sit, peck, look: hens in the sack view (the jumble mixes poses) |
+| `ui-pointer` | 24×24 | (12, 12) | hen-<dir>, house-<dir> for 8 directions (e, se, s, sw, w, nw, n, ne): never-lost pointers (§4, D56); bob 2×250 (loop) |
+| `ui-alert` | 7×12 | (3, 11) | the "!" over a hen that saw the fox (D54) |
+| `ui-gate` | 32×16 | (16, 8) | the glowing gate spot (§3.5.1) |
+| `ui-tap` | 32×16 | (16, 8) | the ring where a tap sends the fox (T09) |
+| `ui-give` | 44×24 | (22, 23) | prompt, plain: the give bubble over the fox at the gate, with or without the round spot for the button (D57) |
+| `ui-prompt` | 13×13 | (6, 6) | ps, xbox, nintendo, neutral, keys × south, east, west, north, start: button prompts by controller family (§5, D57) |
+| `ui-next` | 24×24 | (12, 12) | the evening's "go on" button (D22); pulse 2×400 (loop) |
 | `ui-panel` | 24×24 | (0, 0) | menu panels, 9-slice |
-| `ui-focus` | 24×24 | (0, 0) | animated focus frame, 9-slice, pulse 2×250 |
-| `ui-touch-wheel` | 66×66 | (33, 33) | the direction wheel (§5): no quarter lit, one of four, or two neighbours |
-| `ui-touch-pounce` | 40×40 | (20, 20) | the big round button, up and pressed |
-| `ui-touch-small` | 28×28 | (14, 14) | release, sack, pause, back; up and pressed |
-| `ui-icon` | 16×16 | (8, 8) | parent screens: level, language, sound, music, parent, back, reset |
-| `logo` | 96×40 | (48, 20) | "Lis" |
+| `ui-focus` | 24×24 | (0, 0) | the chosen item's frame, 9-slice; pulse 2×250 (loop) |
+| `ui-touch-wheel` | 66×66 | (33, 33) | none, up, down, left, right and the four diagonals lit: the direction wheel (§5) |
+| `ui-touch-pounce` | 46×46 | (23, 23) | pounce (a paw), give (the sack to the farmer); up, pressed |
+| `ui-touch-small` | 28×28 | (14, 14) | release, sack, back; up, pressed |
+| `ui-touch-pause` | 24×24 | (12, 12) | up, pressed |
+| `ui-icon` | 16×16 | (8, 8) | parent screens: level, language, music, effects, voice, rumble, motion, fullscreen, reset, back, controls, parent, play, pause, resume |
+| `logo` | 96×40 | (48, 20) | "Lis", the i's dot a fox face |
 
-The font (T12): 6×11 cells with the Polish letters, as in Żaba (`FONT` in `spec.ts`). App icons (T12): drawn at 32×32 and enlarged by whole numbers, as in Żaba.
+- **Font** (`FONT` in `spec.ts`, `src/render/text.ts`): 6×11 cells, proportional advances, every Polish letter in both cases, generated into `font.png` and `font.json` (D59). Parent screens only.
+- **App icons** (`APP_ICONS`): a 32×32 fox face enlarged by whole numbers into `public/icons/` (192, 512, maskable 512 with the face inside the central 80% safe zone on grass, apple-touch 180, favicons 32 and 16) (D58).
 
 ---
 

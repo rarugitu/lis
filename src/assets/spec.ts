@@ -9,8 +9,8 @@
  * Sheet layout (AT-07): rows are variant × animation × facing, in the order listed here; columns are frames.
  * Sheet width = cols × w, where cols = the largest frame count of the asset.
  *
- * Assets marked `planned` are templates for a later task (T12 UI): the generator exports their
- * artist templates but draws no sheet yet, and the game doesn't load them.
+ * An asset marked `planned` is a template for a later task: the generator exports its artist template but draws no
+ * sheet yet, and the game doesn't load it. (None is planned since the UI art, T12.)
  */
 
 /** The 8 facings, named by screen direction (S = toward the viewer, E = screen right). AT-04. */
@@ -57,7 +57,7 @@ export interface AssetSpec {
   /** Ground hitbox ellipse [w, h] in pixels, centred on the anchor (characters). */
   hitbox?: [number, number];
   /** Template only, drawn by a later task. */
-  planned?: 'T12';
+  planned?: string;
 }
 
 const A = (name: string, facings: readonly Facing[], frames: number, ms: number, loop: boolean | 'hold' = false): AnimSpec =>
@@ -93,6 +93,23 @@ const groundLayer = (layer: GroundLayer, anims = still): AssetSpec =>
 
 /** Connection masks of a fence: bit 1 NE (−y), 2 SE (+x), 4 SW (+y), 8 NW (−x) neighbour. */
 export const FENCE_MASKS = Array.from({ length: 16 }, (_, i) => String(i));
+
+/** Digit variants of the digit sheets. */
+const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+/** The 8 screen directions an edge pointer can point in (E = right, clockwise). */
+export const POINTER_DIRS = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'] as const;
+const POINTERS = ['hen', 'house'].flatMap((k) => POINTER_DIRS.map((d) => `${k}-${d}`));
+
+/** Prompt pictures by controller family (src/input/profiles.ts) plus the keyboard. */
+export const PROMPT_FAMILIES = ['ps', 'xbox', 'nintendo', 'neutral', 'keys'] as const;
+export type PromptFamily = (typeof PROMPT_FAMILIES)[number];
+
+/** Pictograms for the parent screens (T15). */
+export const UI_ICONS = [
+  'level', 'language', 'music', 'effects', 'voice', 'rumble', 'motion', 'fullscreen', 'reset', 'back', 'controls', 'parent', 'play', 'pause', 'resume',
+] as const;
+export type UiIcon = (typeof UI_ICONS)[number];
 
 export const ASSETS: AssetSpec[] = [
   // ---------- B.3 Ground (32×16 diamonds) ----------
@@ -152,25 +169,79 @@ export const ASSETS: AssetSpec[] = [
   { id: 'fx-sparkle', group: 'fx', w: 7, h: 7, anchor: [3, 3], anims: [A('play', NONE, 4, 67)] },
   { id: 'fx-heart', group: 'fx', w: 7, h: 6, anchor: [3, 5], anims: [A('beat', NONE, 2, 200, true)] },
 
-  // ---------- B.5 UI (T12; proposals) ----------
-  { id: 'ui-board', group: 'ui', planned: 'T12', w: 24, h: 24, anchor: [0, 0], anims: still },
-  { id: 'ui-digit', group: 'ui', planned: 'T12', w: 12, h: 16, anchor: [6, 8], variants: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], anims: still },
-  { id: 'ui-dot', group: 'ui', planned: 'T12', w: 7, h: 7, anchor: [3, 3], variants: ['on', 'off'], anims: still },
-  { id: 'ui-slot', group: 'ui', planned: 'T12', w: 14, h: 14, anchor: [7, 7], variants: ['empty', 'hen', 'extra'], anims: still },
-  { id: 'ui-pointer', group: 'ui', planned: 'T12', w: 16, h: 16, anchor: [8, 8], variants: ['hen', 'house'], anims: [A('bob', NONE, 2, 250, true)] },
-  { id: 'ui-egg', group: 'ui', planned: 'T12', w: 12, h: 14, anchor: [6, 13], variants: ['egg', 'golden', 'empty'], anims: still },
-  { id: 'ui-outline', group: 'ui', planned: 'T12', w: 8, h: 8, anchor: [4, 4], anims: still },
-  { id: 'ui-panel', group: 'ui', planned: 'T12', w: 24, h: 24, anchor: [0, 0], anims: still },
-  { id: 'ui-focus', group: 'ui', planned: 'T12', w: 24, h: 24, anchor: [0, 0], anims: [A('pulse', NONE, 2, 250, true)] },
-  { id: 'ui-touch-wheel', group: 'ui', planned: 'T12', w: 66, h: 66, anchor: [33, 33], variants: ['none', 'up', 'down', 'left', 'right', 'up-left', 'up-right', 'down-left', 'down-right'], anims: still },
-  { id: 'ui-touch-pounce', group: 'ui', planned: 'T12', w: 40, h: 40, anchor: [20, 20], variants: ['up', 'pressed'], anims: still },
-  { id: 'ui-touch-small', group: 'ui', planned: 'T12', w: 28, h: 28, anchor: [14, 14], variants: ['release', 'sack', 'pause', 'back'], anims: [A('up', NONE, 1, 0), A('pressed', NONE, 1, 0)] },
-  { id: 'ui-icon', group: 'icon', planned: 'T12', w: 16, h: 16, anchor: [8, 8], variants: ['level', 'language', 'sound', 'music', 'parent', 'back', 'reset'], anims: still },
-  { id: 'logo', group: 'ui', planned: 'T12', w: 96, h: 40, anchor: [48, 20], anims: still },
+  // ---------- B.6 UI (T12) ----------
+  // Kids never read: every picture here is a picture, a digit or dots. Anchors of screen pictures are their origin.
+  { id: 'ui-board', group: 'ui', w: 24, h: 24, anchor: [0, 0], anims: still },
+  { id: 'ui-post', group: 'ui', w: 8, h: 48, anchor: [4, 46], anims: still },
+  { id: 'ui-digit', group: 'ui', w: 14, h: 18, anchor: [7, 9], variants: DIGITS, anims: still },
+  { id: 'ui-digit-big', group: 'ui', w: 26, h: 34, anchor: [13, 17], variants: DIGITS, anims: still },
+  { id: 'ui-digit-small', group: 'ui', w: 9, h: 11, anchor: [4, 5], variants: DIGITS, anims: still },
+  { id: 'ui-sign', group: 'ui', w: 14, h: 14, anchor: [7, 7], variants: ['minus', 'plus'], anims: still },
+  { id: 'ui-slot', group: 'ui', w: 12, h: 12, anchor: [6, 6], variants: ['empty', 'extra'], anims: still },
+  { id: 'ui-dot', group: 'ui', w: 9, h: 9, anchor: [4, 4], variants: ['on', 'off'], anims: still },
+  { id: 'ui-hen', group: 'ui', w: 14, h: 14, anchor: [7, 7], variants: ['plain', 'glow'], anims: still },
+  { id: 'ui-mark', group: 'ui', w: 20, h: 22, anchor: [10, 11], variants: ['many', 'few'], anims: still },
+  { id: 'ui-star', group: 'ui', w: 17, h: 17, anchor: [8, 8], anims: still },
+  { id: 'ui-egg', group: 'ui', w: 12, h: 14, anchor: [6, 7], variants: ['egg', 'golden', 'empty'], anims: still },
+  { id: 'ui-egg-big', group: 'ui', w: 24, h: 28, anchor: [12, 14], variants: ['egg', 'golden'], anims: still },
+  { id: 'ui-sack', group: 'ui', w: 24, h: 24, anchor: [0, 0], anims: still },
+  { id: 'ui-cell', group: 'ui', w: 28, h: 28, anchor: [14, 14], anims: still },
+  { id: 'ui-sack-hen', group: 'ui', w: 28, h: 28, anchor: [14, 14], variants: ['stand', 'sit', 'peck', 'look'], anims: still },
+  { id: 'ui-pointer', group: 'ui', w: 24, h: 24, anchor: [12, 12], variants: POINTERS, anims: [A('bob', NONE, 2, 250, true)] },
+  { id: 'ui-alert', group: 'ui', w: 7, h: 12, anchor: [3, 11], anims: still },
+  { id: 'ui-gate', group: 'ui', w: 32, h: 16, anchor: [16, 8], anims: still },
+  { id: 'ui-tap', group: 'ui', w: 32, h: 16, anchor: [16, 8], anims: still },
+  { id: 'ui-give', group: 'ui', w: 44, h: 24, anchor: [22, 23], variants: ['prompt', 'plain'], anims: still },
+  {
+    // Button prompts by controller family (§5): the face buttons south, east, west, north, then start. No logos.
+    id: 'ui-prompt', group: 'ui', w: 13, h: 13, anchor: [6, 6], variants: [...PROMPT_FAMILIES],
+    anims: [A('south', NONE, 1, 0), A('east', NONE, 1, 0), A('west', NONE, 1, 0), A('north', NONE, 1, 0), A('start', NONE, 1, 0)],
+  },
+  { id: 'ui-next', group: 'ui', w: 24, h: 24, anchor: [12, 12], anims: [A('pulse', NONE, 2, 400, true)] },
+  { id: 'ui-panel', group: 'ui', w: 24, h: 24, anchor: [0, 0], anims: still },
+  { id: 'ui-focus', group: 'ui', w: 24, h: 24, anchor: [0, 0], anims: [A('pulse', NONE, 2, 250, true)] },
+  { id: 'ui-touch-wheel', group: 'ui', w: 66, h: 66, anchor: [33, 33], variants: ['none', 'up', 'down', 'left', 'right', 'up-left', 'up-right', 'down-left', 'down-right'], anims: still },
+  { id: 'ui-touch-pounce', group: 'ui', w: 46, h: 46, anchor: [23, 23], variants: ['pounce', 'give'], anims: [A('up', NONE, 1, 0), A('pressed', NONE, 1, 0)] },
+  { id: 'ui-touch-small', group: 'ui', w: 28, h: 28, anchor: [14, 14], variants: ['release', 'sack', 'back'], anims: [A('up', NONE, 1, 0), A('pressed', NONE, 1, 0)] },
+  { id: 'ui-touch-pause', group: 'ui', w: 24, h: 24, anchor: [12, 12], anims: [A('up', NONE, 1, 0), A('pressed', NONE, 1, 0)] },
+  { id: 'ui-icon', group: 'icon', w: 16, h: 16, anchor: [8, 8], variants: [...UI_ICONS], anims: still },
+  { id: 'logo', group: 'ui', w: 96, h: 40, anchor: [48, 20], anims: still },
 ];
 
-/** Font (T12, proposal): fixed cells, generated as a bitmap font, with the Polish letters. Same cell as Żaba's. */
-export const FONT = { id: 'font', cellW: 6, cellH: 11, capHeight: 7, xHeight: 5, baseline: 8, perRow: 16 } as const;
+/**
+ * Font (T12): fixed 6×11 cells generated as a bitmap font, proportionally spaced, with every Polish letter in both
+ * cases; ported from Żaba. Parent screens only (kids never read).
+ */
+export const FONT = {
+  id: 'font',
+  cellW: 6,
+  cellH: 11,
+  capHeight: 7,
+  xHeight: 5,
+  /** Baseline row (0-based) inside the cell: caps occupy rows 2..8, descenders rows 9..10, accents rows 0..1. */
+  baseline: 8,
+  chars:
+    ' !"#%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz' +
+    'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ…–—·•→←↑↓×©',
+  /** Glyphs per row in the sheet. */
+  perRow: 16,
+} as const;
+
+/** The Latin alphabet with every Polish letter, in capitals (the font test renders it in both cases). */
+export const ALPHABET = 'AĄBCĆDEĘFGHIJKLŁMNŃOÓPQRSŚTUVWXYZŹŻ';
+
+/**
+ * App icons (T12): a 32×32 fox face (and a simpler 16×16 one for the small favicon) enlarged by whole numbers.
+ * The maskable icon sits on a grass background with the face inside the middle 80 % circle (the safe zone).
+ */
+export const APP_ICONS = [
+  { file: 'icon-192.png', size: 192, scale: 6 },
+  { file: 'icon-512.png', size: 512, scale: 16 },
+  { file: 'icon-maskable-512.png', size: 512, scale: 11, background: true },
+  { file: 'apple-touch-icon.png', size: 180, scale: 5, background: true },
+  { file: 'favicon-32.png', size: 32, scale: 1 },
+  { file: 'favicon-16.png', size: 16, scale: 1, simplified: true },
+] as const;
 
 // ---------- Helpers shared by generator, validator and game ----------
 

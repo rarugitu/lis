@@ -2,21 +2,23 @@
  * The iPad's on-screen controls (PRD §5, D8, task T09), ported from Żaba: draws the direction wheel, the pounce
  * button (it shows the give picture at the gate), the release and sack buttons and pause, and turns fingers into
  * presses. A tap anywhere else on the farm is tap-to-move: the app works out whether it meant a spot, a hen or the
- * gate (src/sim/tapmove.ts). Placeholder pictures until T12.
+ * gate (src/sim/tapmove.ts). Pictures from the generated UI art (T12): ui-touch-wheel, ui-touch-pounce (the paw, or
+ * the give picture at the gate), ui-touch-small (release, sack), ui-touch-pause and the ui-tap ring.
  */
 import type Phaser from 'phaser';
 import type { App } from '../app/app.ts';
 import { TOUCH_KEY } from '../input/input.ts';
-import { touchLayout, touchTarget, wheelDirs, type Dir, type TouchBtn, type TouchLayout } from '../input/touch.ts';
+import { touchLayout, touchTarget, wheelDirs, wheelVariant, type Dir, type TouchBtn, type TouchLayout } from '../input/touch.ts';
 import { toGround, toScreen } from './iso.ts';
 import { HEN_BODY_LIFT } from './actors.ts';
 import { D_HUD } from './hud.ts';
+import { uiFrame, uiImage } from './ui-art.ts';
 
-/** The pictures on the buttons (§5: pictures, not words): the fox pouncing, a hen hopping out, the sack. */
-const PICTURE: Record<TouchBtn, { key: string; scale: number }> = {
-  south: { key: 'ph-fox', scale: 2 },
-  west: { key: 'ph-pic-release', scale: 1 },
-  north: { key: 'ph-sack-3', scale: 1 },
+/** The buttons' sheets and pictures (§5: pictures, not words): a paw, a hen hopping out of the sack, the sack. */
+const BUTTON: Record<TouchBtn, { id: 'ui-touch-pounce' | 'ui-touch-small'; pic: string }> = {
+  south: { id: 'ui-touch-pounce', pic: 'pounce' },
+  west: { id: 'ui-touch-small', pic: 'release' },
+  north: { id: 'ui-touch-small', pic: 'sack' },
 };
 
 type Img = Phaser.GameObjects.Image;
@@ -26,8 +28,7 @@ export class TouchControls {
   private app: App;
   layout: TouchLayout;
   private wheel: Img;
-  private lit = new Map<Dir, Img>();
-  private buttons = new Map<TouchBtn, { base: Img; pic: Img }>();
+  private buttons = new Map<TouchBtn, Img>();
   private pause: Img;
   /** Where a tap-to-move run is going, on the ground. */
   readonly marker: Img;
@@ -40,14 +41,10 @@ export class TouchControls {
     this.app = app;
     app.input.touch.enabled = true;
     const fixed = (img: Img, dz: number) => img.setScrollFactor(0).setDepth(D_HUD + dz);
-    this.wheel = fixed(scene.add.image(0, 0, 'ph-wheel'), 8);
-    for (const d of ['up', 'down', 'left', 'right'] as const) this.lit.set(d, fixed(scene.add.image(0, 0, `ph-wheel-${d}`), 8.1));
-    for (const btn of Object.keys(PICTURE) as TouchBtn[]) {
-      const big = btn === 'south';
-      this.buttons.set(btn, { base: fixed(scene.add.image(0, 0, big ? 'ph-btn-big' : 'ph-btn-small'), 8), pic: fixed(scene.add.image(0, 0, PICTURE[btn].key).setScale(PICTURE[btn].scale), 8.1) });
-    }
-    this.pause = fixed(scene.add.image(0, 0, 'ph-pause'), 8);
-    this.marker = scene.add.image(0, 0, 'ph-tap').setOrigin(0.5, 0).setDepth(-999_998).setVisible(false);
+    this.wheel = fixed(uiImage(scene, 0, 0, 'ui-touch-wheel', 'none'), 8);
+    for (const btn of Object.keys(BUTTON) as TouchBtn[]) this.buttons.set(btn, fixed(uiImage(scene, 0, 0, BUTTON[btn].id, BUTTON[btn].pic, 'up'), 8));
+    this.pause = fixed(uiImage(scene, 0, 0, 'ui-touch-pause', null, 'up'), 8);
+    this.marker = uiImage(scene, 0, 0, 'ui-tap').setDepth(-999_998).setVisible(false);
     this.layout = touchLayout(scene.scale.width, scene.scale.height);
     this.resize();
 
@@ -63,9 +60,8 @@ export class TouchControls {
     this.size = { w, h };
     const l = this.layout = touchLayout(w, h);
     this.wheel.setPosition(l.wheel.x, l.wheel.y);
-    for (const img of this.lit.values()) img.setPosition(l.wheel.x, l.wheel.y);
     this.pause.setPosition(l.pause.x, l.pause.y);
-    for (const { btn, x, y } of l.buttons) { const b = this.buttons.get(btn)!; b.base.setPosition(x, y); b.pic.setPosition(x, y); }
+    for (const { btn, x, y } of l.buttons) this.buttons.get(btn)!.setPosition(x, y);
   }
 
   private down(e: PointerEvent) {
@@ -106,18 +102,14 @@ export class TouchControls {
     if (this.scene.scale.width !== this.size.w || this.scene.scale.height !== this.size.h) this.resize();
     if (app.hidden) { this.steering.clear(); app.input.touch.clear(); }
     const held = app.input.touch.held;
-    // Two fingers can press opposite quarters; they cancel out, as they do for the fox.
-    for (const [d, img] of this.lit) {
-      const opp = d === 'up' ? 'down' : d === 'down' ? 'up' : d === 'left' ? 'right' : 'left';
-      img.setVisible(held.has(d) && !held.has(opp));
-    }
+    this.wheel.setFrame(uiFrame('ui-touch-wheel', wheelVariant(held)));
     const give = world.canGive();
-    for (const [btn, b] of this.buttons) {
-      const big = btn === 'south';
-      b.base.setTexture(`${big ? 'ph-btn-big' : 'ph-btn-small'}${held.has(btn) ? '-down' : ''}`);
-      // At the gate with hens the big button shows the give picture, and gently pulses (§3.5.1).
-      if (big) b.pic.setTexture(give ? 'ph-give' : 'ph-fox').setScale(give ? 2 + 0.15 * Math.sin(time / 150) : 2);
+    for (const [btn, img] of this.buttons) {
+      // At the gate with hens the big button shows the give picture (§3.5.1, D29).
+      const pic = btn === 'south' && give ? 'give' : BUTTON[btn].pic;
+      img.setFrame(uiFrame(BUTTON[btn].id, pic, held.has(btn) ? 'pressed' : 'up'));
     }
+    this.pause.setFrame(uiFrame('ui-touch-pause', null, held.has('start') ? 'pressed' : 'up'));
     this.updateMarker(time);
     this.fade();
   }
@@ -130,7 +122,7 @@ export class TouchControls {
     this.marker.setVisible(!!at);
     if (!at) return;
     const p = toScreen(at.x, at.y);
-    this.marker.setPosition(Math.round(p.x), Math.round(p.y - 8)).setAlpha(0.6 + 0.3 * Math.sin(time / 120));
+    this.marker.setPosition(Math.round(p.x), Math.round(p.y)).setAlpha(0.6 + 0.3 * Math.sin(time / 120));
   }
 
   /**
@@ -148,10 +140,13 @@ export class TouchControls {
       const target = covered ? 0.35 : inUse ? 0.95 : 0.45;
       for (const img of imgs) img.setAlpha(img.alpha + (target - img.alpha) * 0.2);
     };
-    ease([this.wheel, ...this.lit.values()], this.layout.wheel);
+    ease([this.wheel], this.layout.wheel);
     ease([this.pause], this.layout.pause);
-    for (const c of this.layout.buttons) { const b = this.buttons.get(c.btn)!; ease([b.base, b.pic], c); }
+    for (const c of this.layout.buttons) ease([this.buttons.get(c.btn)!], c);
   }
+
+  /** The wheel's lit picture (for tests): none, up, up-right, … */
+  get wheelLit(): string { return wheelVariant(this.app.input.touch.held); }
 
   /** Alpha of the wheel (for tests): high while the touch screen drives the fox. */
   get emphasis(): number { return this.wheel.alpha; }

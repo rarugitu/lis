@@ -72,6 +72,22 @@ export const BUTTON_MAP = {
 
 /** The keyboard (PRD §5): WASD or arrows move, Space pounces, E releases, Q opens the sack, Esc pauses. */
 export const KEYBOARD_KEY = 'keyboard';
+
+/** Button pictures by family (PRD §5, T12): shapes, letters, a neutral diamond, keyboard keys, or none (touch). */
+export type Prompts = 'ps' | 'xbox' | 'nintendo' | 'neutral' | 'keys' | 'touch';
+
+/**
+ * The prompts for whoever drives the fox (D15): the active controller's family (an unknown pad gets the neutral
+ * diamond), the keyboard's keys, or touch (the on-screen buttons carry their own pictures). Before anyone has
+ * pressed anything: the first connected controller's family, else the keys.
+ */
+export function promptsFor(active: string | null, controllers: readonly { key: string; family: Family; connected: boolean }[]): Prompts {
+  const c = controllers.find((x) => x.key === active && x.connected) ?? (active ? undefined : controllers.find((x) => x.connected && x.key.startsWith('pad:')));
+  if (!c) return active === TOUCH_KEY ? 'touch' : 'keys';
+  if (c.key === TOUCH_KEY) return 'touch';
+  if (c.key === KEYBOARD_KEY) return 'keys';
+  return c.family === 'generic' ? 'neutral' : c.family;
+}
 /** The on-screen controls as a controller (task T09). */
 export const TOUCH_KEY = 'touch';
 export const KEYBOARD_MAP: [code: string, btn: Btn][] = [
@@ -142,6 +158,9 @@ export class InputManager {
 
   /** Family of the active controller, for button prompts (keyboard counts as generic). */
   get family(): Family { return this.activeController?.family ?? 'generic'; }
+
+  /** Which button pictures to show (T12): the active controller's family, the keyboard's keys, or touch. */
+  get prompts(): Prompts { return promptsFor(this.active, [...this.controllers.values()]); }
 
   private pads(): (Gamepad | null)[] {
     if (this.opts.getGamepads) return this.opts.getGamepads();

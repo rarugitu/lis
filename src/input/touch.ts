@@ -131,3 +131,10 @@ export class TouchPad {
   /** Buttons tapped since the last call, even if the finger is already gone. */
   takeTaps(): Set<Btn> { const t = this.taps; this.taps = new Set(); return t; }
 }
+
+/** The wheel's picture for the held directions: opposite quarters cancel out, as they do for the fox. */
+export function wheelVariant(held: ReadonlySet<string>): string {
+  const v = held.has('up') && !held.has('down') ? 'up' : held.has('down') && !held.has('up') ? 'down' : '';
+  const h = held.has('left') && !held.has('right') ? 'left' : held.has('right') && !held.has('left') ? 'right' : '';
+  return [v, h].filter(Boolean).join('-') || 'none';
+}

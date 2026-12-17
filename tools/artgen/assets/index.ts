@@ -6,8 +6,9 @@ import { foxGenerators } from './fox.ts';
 import { henGenerators } from './hen.ts';
 import { farmerGenerators } from './farmer.ts';
 import { fxGenerators } from './fx.ts';
+import { uiModule } from './ui.ts';
 
-/** Scenery (T10), characters, shadows and effects (T11). UI (T12) adds its module here. */
+/** Scenery (T10), characters, shadows and effects (T11), the UI, the font and the app icons (T12). */
 export const modules: GeneratorModule[] = [
   { generators: groundGenerators },
   { generators: buildingGenerators },
@@ -16,4 +17,5 @@ export const modules: GeneratorModule[] = [
   { generators: henGenerators },
   { generators: farmerGenerators },
   { generators: fxGenerators },
+  uiModule,
 ];

@@ -1,9 +1,10 @@
 /**
- * The farm's furniture for tasks and deliveries (the board as placeholders until T12; the farmer and the hens in
- * the coop yard drawn from their sheets, T11): the farmer, his
- * task board with the digit and the ten-frame of dots (§3.1.2), the count playing hen by hen with extras beside
- * the board (§3.5.2, §3.5.3), the glowing gate spot and the give prompt (§3.5.1), and the hens in the coop yard
- * (§3.6.2). Reads the world; never changes it. What each counting level shows follows src/sim/levels.ts (§6, T08).
+ * The farm's furniture for tasks and deliveries, drawn from the generated art (T11, T12): the farmer, his wooden
+ * task board on a post with the digit and the ten-frame of dots (§3.1.2), the count playing hen by hen with extras
+ * glowing beside the board (§3.5.2, §3.5.3), the outcome over the board (a star and the egg, the difference as a
+ * sign, a digit and hens, or level 3's arrow), the glowing gate spot and the give bubble (§3.5.1), and the hens in
+ * the coop yard (§3.6.2). Reads the world; never changes it. What each counting level shows follows
+ * src/sim/levels.ts (§6, T08).
  */
 import type Phaser from 'phaser';
 import type { World } from '../sim/world.ts';
@@ -14,23 +15,28 @@ import { boardSlots, wrongFeedback, type WrongFeedback } from '../sim/levels.ts'
 import { sackStage } from '../sim/fox.ts';
 import { facingOf } from '../sim/geom.ts';
 import type { Facing8 } from '../assets/spec.ts';
+import type { Prompts } from '../input/input.ts';
 import { deliverySackHens, farmerAnim, sackVariant } from './anims.ts';
 import { pickFrame, pointOf, showFrame } from './sheets.ts';
+import { panel, promptFrame, promptVariant, setUi, sizePanel, uiFrame, uiImage } from './ui-art.ts';
 
 /** World-space overlays: above every character, below the screen HUD. */
 export const D_BOARD = 900_000;
 
-const CELL = 10;
+/** A ten-frame cell (the ui-slot frame) and the room round the board's contents. */
+const CELL = 12;
+const PAD = 6;
 
 export class BoardView {
-  private panel: Phaser.GameObjects.Rectangle;
-  private post: Phaser.GameObjects.Rectangle;
+  private panel: Phaser.GameObjects.NineSlice;
+  private post: Phaser.GameObjects.Image;
   private digit: Digits;
   private slots: Phaser.GameObjects.Image[] = [];
   private marks: Phaser.GameObjects.Image[] = [];
-  private extras: { glow: Phaser.GameObjects.Image; hen: Phaser.GameObjects.Image }[] = [];
+  private extras: Phaser.GameObjects.Image[] = [];
   private star: Phaser.GameObjects.Image;
   private egg: Phaser.GameObjects.Image;
+  private sign: Phaser.GameObjects.Image;
   private diff: Digits;
   private diffHens: Phaser.GameObjects.Image[] = [];
   /** Level 3's "too many" / "too few" (§6). */
@@ -46,19 +52,18 @@ export class BoardView {
     this.x0 = Math.round(f.x + 10);
     this.y0 = Math.round(f.y - 64);
     const add = <O extends Phaser.GameObjects.Components.Depth>(o: O, dz = 0) => { o.setDepth(D_BOARD + dz); return o; };
-    this.post = add(scene.add.rectangle(this.x0 + 6, this.y0 + 20, 3, 40, 0x6a4420).setOrigin(0.5, 0), -1);
-    this.panel = add(scene.add.rectangle(this.x0, this.y0, 10, 10, 0xc89a5a).setOrigin(0, 0).setStrokeStyle(2, 0x6a4420));
-    this.digit = new Digits(scene, 3, D_BOARD + 1);
-    for (let i = 0; i < 10; i++) this.slots.push(add(scene.add.image(0, 0, 'ph-slot').setOrigin(0.5), 1));
-    for (let i = 0; i < T.sack_capacity; i++) this.marks.push(add(scene.add.image(0, 0, 'ph-dot').setOrigin(0.5), 2));
-    for (let i = 0; i < T.sack_capacity; i++) {
-      this.extras.push({ glow: add(scene.add.image(0, 0, 'ph-glow'), 1), hen: add(scene.add.image(0, 0, 'ph-hen-icon'), 2) });
-    }
-    this.star = add(scene.add.image(0, 0, 'ph-star').setScale(2), 3);
-    this.egg = add(scene.add.image(0, 0, 'ph-egg').setScale(2), 3);
-    this.diff = new Digits(scene, 2, D_BOARD + 3);
-    for (let i = 0; i < T.sack_capacity; i++) this.diffHens.push(add(scene.add.image(0, 0, 'ph-hen-icon'), 3));
-    this.mark = add(scene.add.image(0, 0, 'ph-mark-many').setScale(2), 3);
+    this.post = add(uiImage(scene, this.x0 + 8, Math.round(f.y + 2), 'ui-post'), -1);
+    this.panel = add(panel(scene, this.x0, this.y0, 16, 16, 'ui-board'));
+    this.digit = new Digits(scene, 'mid', D_BOARD + 1);
+    for (let i = 0; i < 10; i++) this.slots.push(add(uiImage(scene, 0, 0, 'ui-slot', 'empty'), 1));
+    for (let i = 0; i < T.sack_capacity; i++) this.marks.push(add(uiImage(scene, 0, 0, 'ui-dot', 'on'), 2));
+    for (let i = 0; i < T.sack_capacity; i++) this.extras.push(add(uiImage(scene, 0, 0, 'ui-hen', 'glow'), 2));
+    this.star = add(uiImage(scene, 0, 0, 'ui-star'), 3);
+    this.egg = add(uiImage(scene, 0, 0, 'ui-egg-big', 'egg'), 3);
+    this.sign = add(uiImage(scene, 0, 0, 'ui-sign', 'minus'), 3);
+    this.diff = new Digits(scene, 'mid', D_BOARD + 3);
+    for (let i = 0; i < T.sack_capacity; i++) this.diffHens.push(add(uiImage(scene, 0, 0, 'ui-hen', 'plain'), 3));
+    this.mark = add(uiImage(scene, 0, 0, 'ui-mark', 'many'), 3);
   }
 
   update(world: World, time: number) {
@@ -71,14 +76,15 @@ export class BoardView {
     const slots = boardSlots(world.level);
     const counted = d ? d.counted : 0;
     const digitText = String(n);
-    const dw = this.digit.width(digitText);
-    const gridX = this.x0 + 6 + Math.max(dw, this.digit.width('10')) + 6;
+    const digitW = this.digit.width('10');
+    const gridX = this.x0 + PAD + digitW + PAD;
     const rows = slots ? (n > 5 ? 2 : 1) : Math.max(1, Math.ceil(counted / 5));
     const cols = slots || d ? 5 : 0;
-    const w = cols ? gridX - this.x0 + cols * CELL + 4 : gridX - this.x0, h = Math.max(this.digit.height + 8, rows * CELL + 8);
-    this.panel.setVisible(visible).setSize(w, h);
+    const w = cols ? gridX - this.x0 + cols * CELL + PAD : digitW + 2 * PAD;
+    const h = Math.max(this.digit.height, rows * CELL) + 2 * PAD;
+    sizePanel(this.panel, w, h).setVisible(visible);
     this.post.setVisible(visible);
-    if (visible) this.digit.show(digitText, this.x0 + 6 + (this.digit.width('10') - dw) / 2, this.y0 + (h - this.digit.height) / 2);
+    if (visible) this.digit.show(digitText, this.x0 + PAD + digitW / 2, this.y0 + (h - this.digit.height) / 2, 'center');
     else this.digit.hide();
 
     // The ten-frame: N slots in rows of five. Each shows a dot until the farmer puts a hen on it.
@@ -90,47 +96,49 @@ export class BoardView {
       const hen = i < counted;
       if (slots) {
         const on = visible && i < n;
-        this.slots[i]?.setVisible(on).setPosition(Math.round(cx), Math.round(cy)).setAlpha(blink && i >= counted ? 0.3 : 1);
-        this.marks[i].setVisible(on && (!hen || back > 0)).setTexture(hen ? 'ph-hen-icon' : 'ph-dot').setAlpha(hen ? back : blink ? 0.3 : 1)
-          .setPosition(Math.round(cx), Math.round(cy));
+        this.slots[i]?.setVisible(on).setPosition(Math.round(cx), Math.round(cy));
+        setUi(this.marks[i], hen ? 'ui-hen' : 'ui-dot', hen ? 'plain' : blink ? 'off' : 'on')
+          .setVisible(on && (!hen || back > 0)).setAlpha(hen ? back : 1).setPosition(Math.round(cx), Math.round(cy));
       } else {
         this.slots[i]?.setVisible(false);
-        this.marks[i].setVisible(visible && hen && back > 0).setTexture('ph-hen-icon').setAlpha(back).setPosition(Math.round(cx), Math.round(cy));
+        setUi(this.marks[i], 'ui-hen', 'plain').setVisible(visible && hen && back > 0).setAlpha(back).setPosition(Math.round(cx), Math.round(cy));
       }
     }
     // Extra hens stand beside the board, glowing (§3.5.3).
     const extra = d && slots ? Math.max(0, counted - n) : 0;
     this.extras.forEach((e, i) => {
       const on = visible && i < extra;
-      const x = this.x0 + w + 8 + Math.floor(i / 3) * 11, y = this.y0 + 6 + (i % 3) * 9;
-      e.hen.setVisible(on).setPosition(x, y).setAlpha(back);
-      e.glow.setVisible(on && d?.phase === 'verdict').setPosition(x, y).setAlpha(0.6 + 0.4 * Math.sin(time / 150));
+      const x = this.x0 + w + 9 + Math.floor(i / 3) * 13, y = this.y0 + 7 + (i % 3) * 12;
+      const glow = d?.phase === 'verdict' && Math.floor(time / 300) % 2 === 0;
+      e.setVisible(on).setPosition(x, y).setAlpha(back).setFrame(uiFrame('ui-hen', glow ? 'glow' : 'plain'));
     });
 
     // The outcome over the board: a star and the egg for exactly N. A wrong one shows the difference as a sign, a
     // digit and hens on levels 1 and 2, only "too many" (arrow up) or "too few" (arrow down) on level 3 (§6).
-    const cx = this.x0 + w / 2, top = this.y0 - 14;
+    const cx = Math.round(this.x0 + w / 2), top = this.y0 - 14;
     const verdict = d && (d.phase === 'verdict' || d.phase === 'celebrate' || d.phase === 'back');
     const exact = verdict && d!.outcome.kind === 'exact';
-    this.star.setVisible(!!exact).setPosition(cx - 12, top).setAngle(Math.sin(time / 200) * 10);
+    this.star.setVisible(!!exact).setPosition(cx - 14, top - Math.round(Math.abs(Math.sin(time / 220)) * 2));
     const reward = d?.phase === 'celebrate' ? d.reward : null;
-    this.egg.setVisible(!!reward).setTexture(reward === 'golden' ? 'ph-egg-gold' : 'ph-egg')
-      .setPosition(cx + 12, top - Math.round(Math.abs(Math.sin(time / 180)) * 4));
+    this.egg.setVisible(!!reward).setFrame(uiFrame('ui-egg-big', reward === 'golden' ? 'golden' : 'egg'))
+      .setPosition(cx + 14, top - 4 - Math.round(Math.abs(Math.sin(time / 180)) * 4));
     const fb = verdict && !exact && d!.phase !== 'celebrate' ? wrongFeedback(world.level, d!.outcome) : null;
     this.feedback = fb;
     if (fb?.kind === 'difference') {
-      const k = fb.count, text = fb.sign + k;
-      const tw = this.diff.width(text), iw = k * 10;
-      const x = cx - (tw + 4 + iw) / 2;
-      this.diff.show(text, x, top - 7, 'left', fb.sign === '-' ? 0xffe070 : 0x9fe8ff, back);
-      this.diffHens.forEach((img, i) => img.setVisible(i < k).setPosition(Math.round(x + tw + 8 + i * 10), top).setAlpha(back));
+      const k = fb.count, text = String(k);
+      const tw = this.diff.width(text), iw = k * CELL;
+      const x = Math.round(cx - (12 + 2 + tw + 2 + iw) / 2);
+      this.sign.setVisible(true).setFrame(uiFrame('ui-sign', fb.sign === '-' ? 'minus' : 'plus')).setPosition(x + 6, top).setAlpha(back);
+      this.diff.show(text, x + 14, top - 8, 'left', back);
+      this.diffHens.forEach((img, i) => img.setVisible(i < k).setPosition(x + 14 + tw + 2 + i * CELL + CELL / 2, top).setAlpha(back));
     } else {
+      this.sign.setVisible(false);
       this.diff.hide();
       for (const img of this.diffHens) img.setVisible(false);
     }
     const bounce = Math.round(Math.abs(Math.sin(time / 160)) * 3) * (fb?.kind === 'mark' && fb.tooMany ? -1 : 1);
-    this.mark.setVisible(fb?.kind === 'mark').setTexture(fb?.kind === 'mark' && fb.tooMany ? 'ph-mark-many' : 'ph-mark-few')
-      .setPosition(Math.round(cx), top - 6 + bounce).setAlpha(back);
+    this.mark.setVisible(fb?.kind === 'mark').setFrame(uiFrame('ui-mark', fb?.kind === 'mark' && fb.tooMany ? 'many' : 'few'))
+      .setPosition(cx, top - 6 + bounce).setAlpha(back);
   }
 }
 
@@ -199,22 +207,38 @@ export class FarmerView {
   }
 }
 
-/** The gate spot glows (§3.5.1); on it with hens, a give prompt bobs over the fox. */
+/**
+ * The gate spot glows (§3.5.1); on it with hens, a give bubble bobs over the fox: the sack going to the farmer and,
+ * with a controller or the keyboard, the button that gives it in that controller's own shapes or letters (§5). On
+ * touch the big button shows the give picture instead (D29), so the bubble has no button.
+ */
 export class GateView {
   private glow: Phaser.GameObjects.Image;
-  private prompt: Phaser.GameObjects.Image;
-  constructor(scene: Phaser.Scene, world: World) {
+  private bubble: Phaser.GameObjects.Image;
+  private button: Phaser.GameObjects.Image;
+  private prompts: () => Prompts;
+  /** The prompt shown (tests): the family, or null when hidden or on touch. */
+  shown: { family: string | null } | null = null;
+  constructor(scene: Phaser.Scene, world: World, prompts: () => Prompts = () => 'keys') {
     const g = world.map.spots.gate;
-    const p = toScreen(g.x, g.y);
-    this.glow = scene.add.image(p.x, p.y, 'ph-gate-glow').setOrigin(0.5, 0).setDepth(-999_999);
-    this.prompt = scene.add.image(0, 0, 'ph-give').setOrigin(0.5, 1).setDepth(D_BOARD);
+    const p = toScreen(g.x + 0.5, g.y + 0.5);
+    this.prompts = prompts;
+    this.glow = uiImage(scene, Math.round(p.x), Math.round(p.y), 'ui-gate').setDepth(-999_999);
+    this.bubble = uiImage(scene, 0, 0, 'ui-give', 'prompt').setDepth(D_BOARD);
+    this.button = uiImage(scene, 0, 0, 'ui-prompt', 'keys', 'south').setDepth(D_BOARD + 0.5);
   }
   update(world: World, time: number) {
     const give = world.canGive();
     const hasHens = world.fox.sack > 0 && !world.delivery;
-    this.glow.setAlpha((hasHens ? 0.45 : 0.15) + (hasHens ? 0.35 : 0.1) * Math.sin(time / 220));
+    this.glow.setAlpha((hasHens ? 0.6 : 0.25) + (hasHens ? 0.35 : 0.1) * Math.sin(time / 220));
     const f = toScreen(world.fox.x, world.fox.y);
-    this.prompt.setVisible(give).setPosition(Math.round(f.x), Math.round(f.y - 22 - Math.abs(Math.sin(time / 200)) * 3));
+    const family = promptVariant(this.prompts());
+    const x = Math.round(f.x), y = Math.round(f.y - 24 - Math.abs(Math.sin(time / 200)) * 3);
+    this.bubble.setVisible(give).setPosition(x, y).setFrame(uiFrame('ui-give', family ? 'prompt' : 'plain'));
+    // The button sits in the bubble's round spot: (9, 10) in the 44×24 frame anchored at (22, 23).
+    this.button.setVisible(give && !!family).setPosition(x - 13, y - 13);
+    if (family) this.button.setFrame(promptFrame(family, 'south'));
+    this.shown = give ? { family } : null;
   }
 }
 

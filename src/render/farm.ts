@@ -9,7 +9,9 @@ import type { FarmMap } from '../sim/map.ts';
 import type { World } from '../sim/world.ts';
 import { FollowCamera } from './camera.ts';
 import { depthKey, mapBounds, toGround, toScreen, type Bounds, type Point } from './iso.ts';
-import { BOXES, GROUND_COLORS, makeActorTextures, makeGlyphTextures, makeHudTextures, makePlaceholderTextures, makeTouchTextures } from './placeholders.ts';
+import { BOXES, GROUND_COLORS, makePlaceholderTextures } from './placeholders.ts';
+import { createUi, preloadUi } from './ui-art.ts';
+import type { Prompts } from '../input/input.ts';
 import { drawScenery, preloadScenery, sceneryOf } from './scenery.ts';
 import { Effects } from './fx.ts';
 import { preloadCharacters } from './sheets.ts';
@@ -48,7 +50,7 @@ export class FarmScene extends Phaser.Scene {
   /** The on-screen controls, on a tablet or with ?touch (task T09); null otherwise. */
   touch: TouchControls | null = null;
   private farmer!: FarmerView;
-  private gate!: GateView;
+  gate!: GateView;
   private coop!: CoopView;
   /** Is the fox hidden behind a prop (it shows as an outline, §4)? And which hens near it are. */
   foxHidden = false;
@@ -61,28 +63,30 @@ export class FarmScene extends Phaser.Scene {
   get world(): World { return this.app.world; }
   get map(): FarmMap { return this.world.map; }
 
-  preload() { preloadScenery(this); preloadCharacters(this); }
+  /** Button pictures to show: on a tablet with the touch controls, none until a controller or key is used (D57). */
+  private prompts(): Prompts {
+    return this.touch && !this.app.input.active ? 'touch' : this.app.input.prompts;
+  }
+
+  preload() { preloadScenery(this); preloadCharacters(this); preloadUi(this); }
 
   create() {
     this.cameras.main.setBackgroundColor(GROUND_COLORS.forest[0]);
     makePlaceholderTextures(this);
-    makeActorTextures(this);
-    makeGlyphTextures(this);
-    makeHudTextures(this);
-    makeTouchTextures(this);
+    createUi(this);
     this.bounds = mapBounds(this.map.cols, this.map.rows);
     // Generated art (T10, src/render/scenery.ts); the placeholder shapes stay as the fallback without it.
     if (!drawScenery(this, this.map)) { this.buildGround(); this.buildProps(); }
     this.foxView = new FoxView(this);
     this.henViews = new HenViews(this, this.map);
     this.farmer = new FarmerView(this, this.world);
-    this.gate = new GateView(this, this.world);
+    this.gate = new GateView(this, this.world, () => this.prompts());
     this.coop = new CoopView(this, this.world);
     this.board = new BoardView(this, this.world);
     this.fx = new Effects(this);
     // On an iPad (or with ?touch): the wheel, the buttons and tap-to-move (§5, task T09). The HUD keeps clear of them.
     const touch = this.app.platform.touchControls;
-    this.hud = new Hud(this, { rightInset: touch ? 26 : 0, avoid: () => (this.touch ? touchRects(this.touch.layout) : []) });
+    this.hud = new Hud(this, { rightInset: touch ? 26 : 0, avoid: () => (this.touch ? touchRects(this.touch.layout) : []), prompts: () => this.prompts() });
     if (touch) this.touch = new TouchControls(this, this.app);
     if (new URLSearchParams(location.search).has('debug')) this.buildDebug();
     const { fox } = this.world;

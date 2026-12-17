@@ -7,7 +7,8 @@
  *
  * Steps: draw every frame of every asset (tools/artgen/assets/*), assemble sheets (AT-07), apply artist overrides
  * from art/override (AG-07), validate everything against src/assets/spec.ts (AG-05), write JSON, export artist
- * templates (AG-08) and the preview gallery (AG-06). Assets marked `planned` (T11, T12) only get a template.
+ * templates (AG-08) and the preview gallery (AG-06), plus the font and the app icons (T12). Assets marked `planned`
+ * only get a template.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -34,7 +35,9 @@ function emit(path: string, bytes: Buffer | string) {
 }
 
 const allGenerators: GeneratorModule['generators'] = {};
+const allExtras: NonNullable<GeneratorModule['extras']> = {};
 for (const m of modules) {
+  Object.assign(allExtras, m.extras ?? {});
   for (const [id, fn] of Object.entries(m.generators)) {
     if (allGenerators[id]) errors.push(`Two generators for "${id}"`);
     allGenerators[id] = fn;
@@ -44,7 +47,7 @@ for (const m of modules) {
 /** Sprites keep a transparent 1 px border so nothing is clipped; ground tiles fill their diamond (AG-05). */
 function needsBorder(spec: AssetSpec): boolean {
   if (spec.tile || spec.group === 'shadow') return false;
-  if (spec.group === 'ui' && ['ui-panel', 'ui-focus', 'ui-board'].includes(spec.id)) return false;
+  if (spec.group === 'ui' && ['ui-panel', 'ui-focus', 'ui-board', 'ui-sack'].includes(spec.id)) return false;
   return spec.w >= 8 && spec.h >= 8;
 }
 
@@ -188,6 +191,23 @@ for (const spec of specs) {
 }
 
 if (!ONLY) {
+  // The font and the app icons (T12): not sheets, but checked for palette colours and determinism all the same.
+  for (const [name, fn] of Object.entries(allExtras)) {
+    try {
+      for (const f of fn()) {
+        if (f.png) {
+          const png = encodePNG(f.png);
+          const problems = offPalette(decodePNG(png).data, f.png.w);
+          if (problems.length) errors.push(`${f.path}: ${problems.join('; ')}`);
+          emit(f.path, png);
+        }
+        if (f.bytes) emit(f.path, f.bytes);
+        if (f.json !== undefined) emit(f.path.replace(/\.png$/, '.json'), JSON.stringify(f.json, null, 1));
+      }
+    } catch (e) {
+      errors.push(`extra "${name}": ${(e as Error).message}`);
+    }
+  }
   emit('public/assets/gen/index.json', JSON.stringify({ assets: index }, null, 1));
   emit('art/preview/index.html', buildGallery(index.map((a) => a.id)));
 }

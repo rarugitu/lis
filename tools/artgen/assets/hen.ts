@@ -104,19 +104,28 @@ function build(p: HenPose) {
 
 const cache = new Map<string, FrameResult>();
 
-export function drawHen(anim: string, facing: Facing, frame: number): FrameResult {
-  const key = `${anim}|${facing}|${frame}`;
+/** Frame size, anchor and drawing scale; the game's sheet by default, larger for the sack view's hens (T12). */
+export interface HenFrame { w: number; h: number; anchor: [number, number]; scale: number }
+const SHEET: HenFrame = { w: 16, h: 16, anchor: [8, 13], scale: 0.9 };
+
+export function drawHen(anim: string, facing: Facing, frame: number, at: HenFrame = SHEET): FrameResult {
+  const key = `${anim}|${facing}|${frame}|${at.w}|${at.h}|${at.anchor}|${at.scale}`;
   let res = cache.get(key);
   if (!res) {
     const p = poseFor(anim, frame);
     const { parts, head, H } = build(p);
-    const r = render(parts, facing, { w: 16, h: 16, anchor: [8, 13], edge: 1.6, scale: 0.9 });
+    const r = render(parts, facing, { w: at.w, h: at.h, anchor: at.anchor, edge: 1.6, scale: at.scale });
+    const big = at.scale > 1.3;
     // The face is painted on where the head faces the viewer: eyes, and seen from the front the beak and wattle,
     // which are too small for the ray caster at this size.
     for (const side of [-1, 1]) {
       const pt = surf(head, turn([facing === 'S' ? 0.62 : 0.12, side * 0.62, 0.32], 0, p.hyaw));
       const q = r.at(pt, 2);
-      if (q.visible && facesViewer(r, head, pt) > 0.12 && !p.blink) r.pix.set(q.x, q.y, 'ink');
+      if (q.visible && facesViewer(r, head, pt) > 0.12 && !p.blink) {
+        r.pix.set(q.x, q.y, 'ink');
+        // A bigger hen gets a taller eye, so it reads as friendly rather than as a speck.
+        if (big) r.pix.set(q.x, q.y + 1, 'ink');
+      }
     }
     const front = surf(head, turn([1, 0, -0.1], 0, p.hyaw));
     if (facesViewer(r, head, front) > 0.55) {

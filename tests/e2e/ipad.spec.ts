@@ -64,7 +64,7 @@ test('the touch controls show on an iPad; the wheel and the buttons work togethe
   const f0 = await fox(page);
   await fingers(cdp, 'touchStart', c.upRight);
   await until(page, (y) => y - (window as any).__lis.app.world.fox.y > 1, f0.y, 5000);
-  expect(await lis(page, (l) => ['up', 'right'].map((d) => l.game.scene.getScene('farm').touch.lit.get(d).visible))).toEqual([true, true]);
+  expect(await lis(page, (l) => l.game.scene.getScene('farm').touch.wheelLit)).toBe('up-right');
   await fingers(cdp, 'touchEnd');
   const f1 = await fox(page);
   expect(Math.abs(f1.x - f0.x)).toBeLessThan(0.3);
