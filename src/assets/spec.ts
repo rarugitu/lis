@@ -108,8 +108,21 @@ export type PromptFamily = (typeof PROMPT_FAMILIES)[number];
 /** Pictograms for the parent screens (T15). */
 export const UI_ICONS = [
   'level', 'language', 'music', 'effects', 'voice', 'rumble', 'motion', 'fullscreen', 'reset', 'back', 'controls', 'parent', 'play', 'pause', 'resume',
+  'settings', 'lock', 'star', 'install', 'trouble', 'credits', 'about', 'up', 'down', 'keep',
 ] as const;
 export type UiIcon = (typeof UI_ICONS)[number];
+
+/** Prompt pictures: the face buttons, start, and for the controls picture the stick, the D-pad and a shoulder button. */
+export const PROMPT_BUTTONS = ['south', 'east', 'west', 'north', 'start', 'stick', 'dpad', 'shoulder'] as const;
+export type PromptButton = (typeof PROMPT_BUTTONS)[number];
+/** "Press any button" on the title and at the parent gate: a controller, the space bar, a finger. */
+export const PRESS = ['pad', 'key', 'touch'] as const;
+/** What the fox does, for the controls picture (T15). */
+export const ACTS = ['move', 'pounce', 'release', 'sack', 'pause', 'back'] as const;
+/** The on-screen controls in small, for the controls picture's touch column. */
+export const TOUCH_MINI = ['wheel', 'big', 'release', 'sack', 'pause', 'tap'] as const;
+const PROMPT_ANIMS = () => PROMPT_BUTTONS.map((b) => A(b, NONE, 1, 0));
+const UPDOWN = () => [A('up', NONE, 1, 0), A('pressed', NONE, 1, 0)];
 
 export const ASSETS: AssetSpec[] = [
   // ---------- B.3 Ground (32×16 diamonds) ----------
@@ -194,9 +207,11 @@ export const ASSETS: AssetSpec[] = [
   { id: 'ui-give', group: 'ui', w: 44, h: 24, anchor: [22, 23], variants: ['prompt', 'plain'], anims: still },
   {
     // Button prompts by controller family (§5): the face buttons south, east, west, north, then start. No logos.
-    id: 'ui-prompt', group: 'ui', w: 13, h: 13, anchor: [6, 6], variants: [...PROMPT_FAMILIES],
-    anims: [A('south', NONE, 1, 0), A('east', NONE, 1, 0), A('west', NONE, 1, 0), A('north', NONE, 1, 0), A('start', NONE, 1, 0)],
+    // The stick, the D-pad and the shoulder button for the controls picture (T15).
+    id: 'ui-prompt', group: 'ui', w: 13, h: 13, anchor: [6, 6], variants: [...PROMPT_FAMILIES], anims: PROMPT_ANIMS(),
   },
+  // The same twice as big, for the parent gate's spot (drawn, not scaled: AT-05).
+  { id: 'ui-prompt-big', group: 'ui', w: 26, h: 26, anchor: [13, 13], variants: [...PROMPT_FAMILIES], anims: PROMPT_ANIMS() },
   { id: 'ui-next', group: 'ui', w: 24, h: 24, anchor: [12, 12], anims: [A('pulse', NONE, 2, 400, true)] },
   { id: 'ui-panel', group: 'ui', w: 24, h: 24, anchor: [0, 0], anims: still },
   { id: 'ui-focus', group: 'ui', w: 24, h: 24, anchor: [0, 0], anims: [A('pulse', NONE, 2, 250, true)] },
@@ -205,7 +220,18 @@ export const ASSETS: AssetSpec[] = [
   { id: 'ui-touch-small', group: 'ui', w: 28, h: 28, anchor: [14, 14], variants: ['release', 'sack', 'back'], anims: [A('up', NONE, 1, 0), A('pressed', NONE, 1, 0)] },
   { id: 'ui-touch-pause', group: 'ui', w: 24, h: 24, anchor: [12, 12], anims: [A('up', NONE, 1, 0), A('pressed', NONE, 1, 0)] },
   { id: 'ui-icon', group: 'icon', w: 16, h: 16, anchor: [8, 8], variants: [...UI_ICONS], anims: still },
+  { id: 'ui-icon-big', group: 'icon', w: 32, h: 32, anchor: [16, 16], variants: [...UI_ICONS], anims: still },
   { id: 'logo', group: 'ui', w: 96, h: 40, anchor: [48, 20], anims: still },
+  { id: 'logo-big', group: 'ui', w: 192, h: 80, anchor: [96, 40], anims: still },
+  // ---- Menu pieces (T15's screens) ----
+  { id: 'ui-key', group: 'ui', w: 12, h: 14, anchor: [0, 0], anims: still },
+  { id: 'ui-pip', group: 'ui', w: 5, h: 9, anchor: [2, 4], variants: ['on', 'off'], anims: still },
+  { id: 'ui-switch', group: 'ui', w: 19, h: 11, anchor: [9, 5], variants: ['on', 'off'], anims: still },
+  { id: 'ui-press', group: 'ui', w: 72, h: 48, anchor: [36, 24], variants: [...PRESS], anims: UPDOWN() },
+  { id: 'ui-press-small', group: 'ui', w: 24, h: 24, anchor: [12, 12], variants: [...PRESS], anims: still },
+  { id: 'ui-act', group: 'ui', w: 16, h: 16, anchor: [8, 8], variants: [...ACTS], anims: still },
+  { id: 'ui-touch-mini', group: 'ui', w: 16, h: 16, anchor: [8, 8], variants: [...TOUCH_MINI], anims: still },
+  { id: 'ui-gate-spot', group: 'ui', w: 43, h: 43, anchor: [21, 21], anims: still },
 ];
 
 /**
@@ -222,7 +248,7 @@ export const FONT = {
   baseline: 8,
   chars:
     ' !"#%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz' +
-    'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ…–—·•→←↑↓×©',
+    'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ…–—·•→←↑↓×©„”“’‹›✕○§',
   /** Glyphs per row in the sheet. */
   perRow: 16,
 } as const;

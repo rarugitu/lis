@@ -3,7 +3,7 @@
  * Lis's palette. Drawn inside 2..13, then outlined in ink (1..14), so the frame's border stays clear.
  */
 import { Pix } from '../lib/pixel.ts';
-import { disc, oval, rrect, shade } from './ui-draw.ts';
+import { brush, disc, oval, rrect, shade, stampC } from './ui-draw.ts';
 import { miniHen } from './ui-hud.ts';
 
 const N = 16;
@@ -189,7 +189,118 @@ const ICONS: Record<string, () => Pix> = {
     p.blit(h, 6, 5);
     return p;
   },
+  /** Settings: a grey cog. */
+  settings() {
+    const p = new Pix(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = x + 0.5 - 8, dy = y + 0.5 - 8, d = Math.hypot(dx, dy);
+      const a = Math.atan2(dy, dx);
+      const tooth = Math.cos(a * 8) > 0.2;
+      if (d <= (tooth ? 6.3 : 4.9) && d > 2) p.set(x, y, 'stone-2');
+    }
+    shade(p, 'stone-2', 'white', 'stone-1');
+    return finish(p);
+  },
+  /** Behind the parent gate: a yellow padlock. */
+  lock() {
+    const p = new Pix(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const d = Math.hypot(x + 0.5 - 8, y + 0.5 - 7);
+      if (y < 7 && d <= 4.6 && d >= 2.6) p.set(x, y, 'stone-2');
+    }
+    p.rect(4, 6, 2, 2, 'stone-2').rect(10, 6, 2, 2, 'stone-2');
+    shade(p, 'stone-2', 'white', 'stone-1');
+    rrect(p, 3, 7, 10, 7, 1.5, 'yellow');
+    shade(p, 'yellow', 'white', 'wheat-1');
+    p.rect(7, 9, 2, 3, 'wood-0');
+    return finish(p);
+  },
+  /** A yellow star: the level-up suggestion (D24). */
+  star() {
+    const p = new Pix(N, N);
+    const pts: [number, number][] = [];
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 2.9 : 6.6, a = -Math.PI / 2 + (i * Math.PI) / 5;
+      pts.push([8 + r * Math.cos(a), 8.4 + r * Math.sin(a)]);
+    }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const px = x + 0.5, py = y + 0.5;
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [xi, yi] = pts[i], [xj, yj] = pts[j];
+        if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+      if (inside) p.set(x, y, 'yellow');
+    }
+    shade(p, 'yellow', 'white', 'wheat-1');
+    return finish(p);
+  },
+  /** Install the game: a green arrow down into a tray. */
+  install() {
+    const p = new Pix(N, N);
+    p.rect(6, 2, 4, 5, 'grass-2');
+    for (let i = 0; i < 4; i++) p.rect(4 + i, 7 + i, 8 - 2 * i, 1, 'grass-2');
+    shade(p, 'grass-2', 'grass-3', 'grass-1');
+    const t = new Pix(N, N).rect(2, 10, 2, 4, 'stone-2').rect(12, 10, 2, 4, 'stone-2').rect(2, 12, 12, 2, 'stone-2');
+    shade(t, 'stone-2', 'white', 'stone-1');
+    t.outline('ink');
+    finish(p);
+    return t.blit(p, 0, 0);
+  },
+  /** Trouble: a question mark in a speech bubble. */
+  trouble() {
+    const p = new Pix(N, N);
+    rrect(p, 2, 2, 12, 10, 3, 'white');
+    p.rect(4, 11, 3, 2, 'white').set(4, 13, 'white');
+    shade(p, 'white', null, 'stone-2');
+    finish(p);
+    stampC(p, ['.###.', '#...#', '...#.', '..#..', '.....', '..#..'], 8, 6.5, { '#': 'blue-1' });
+    return p;
+  },
+  /** Credits: a red heart. */
+  credits() {
+    const p = new Pix(N, N);
+    disc(p, 2, 3, 7, 'red-1');
+    disc(p, 7, 3, 7, 'red-1');
+    for (let y = 7; y < 14; y++) { const w = 12 - (y - 7) * 2; if (w > 0) p.rect(8 - w / 2, y, w, 1, 'red-1'); }
+    shade(p, 'red-1', 'red-2', 'red-0');
+    p.set(4, 5, 'white').set(5, 4, 'white');
+    return finish(p);
+  },
+  /** About: an "i" on a blue disc. */
+  about() {
+    const p = new Pix(N, N);
+    disc(p, 2, 2, 12, 'blue-1');
+    shade(p, 'blue-1', 'blue-2', 'blue-0');
+    p.rect(7, 4, 2, 2, 'white').rect(7, 7, 2, 5, 'white').rect(6, 7, 1, 1, 'white').rect(6, 11, 4, 1, 'white');
+    return finish(p);
+  },
+  /** Scroll up and down (parent pages). */
+  up() { return arrowIcon(false); },
+  down() { return arrowIcon(true); },
+  /** Keep (the level as it is; no, don't reset): a green tick. */
+  keep() {
+    const p = new Pix(N, N);
+    brush(p, 3, 8.5, 6.5, 12, 2.6, 'grass-2');
+    brush(p, 6.5, 12, 12.5, 4, 2.6, 'grass-2');
+    shade(p, 'grass-2', 'grass-3', 'grass-1');
+    return finish(p);
+  },
 };
+
+/** A wooden arrow up (or down). */
+function arrowIcon(down: boolean): Pix {
+  const p = new Pix(N, N);
+  for (let i = 0; i < 6; i++) p.rect(7 - i, 2 + i, 2 + 2 * i, 1, 'wood-3');
+  p.rect(5, 8, 6, 6, 'wood-3');
+  shade(p, 'wood-3', 'wood-4', 'wood-2');
+  finish(p);
+  if (!down) return p;
+  const q = new Pix(N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) q.set(x, N - 1 - y, p.get(x, y));
+  // Light from the top again.
+  return q.swap({ 'wood-4': 'wood-2', 'wood-2': 'wood-4' });
+}
 
 export function icon(name: string): Pix {
   const f = ICONS[name];

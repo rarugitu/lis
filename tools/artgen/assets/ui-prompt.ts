@@ -21,6 +21,9 @@ const SYMBOL: Record<string, string[]> = {
   Y: ['#.#', '#.#', '.#.', '.#.', '.#.'],
   E: ['###', '#..', '##.', '#..', '###'],
   Q: ['.#.', '#.#', '#.#', '#.#', '.##'],
+  R1: ['##...#', '#.#.##', '##...#', '#.#..#', '#.#..#'],
+  RB: ['##..##.', '#.#.#.#', '##..##.', '#.#.#.#', '#.#.##.'],
+  R: ['##.', '#.#', '##.', '#.#', '#.#'],
 };
 
 interface Face { fill: Color; light: Color; dark: Color; symbol: string; ink: Color }
@@ -103,7 +106,41 @@ function startButton(family: string): Pix {
   return p;
 }
 
+/** The left stick seen from above: a dark cap in a grey ring. */
+function stick(): Pix {
+  const p = new Pix(13, 13);
+  disc(p, 1, 1, 11, 'stone-1');
+  shade(p, 'stone-1', 'stone-2', 'stone-0');
+  disc(p, 3, 3, 7, 'ink-2');
+  p.set(5, 4, 'stone-0').set(4, 5, 'stone-0');
+  return inkEdge(p);
+}
+
+/** The D-pad: a dark cross. */
+function dpad(): Pix {
+  const p = new Pix(13, 13);
+  p.rect(5, 1, 3, 11, 'ink-2').rect(1, 5, 11, 3, 'ink-2');
+  inkEdge(p);
+  p.set(6, 3, 'stone-0').set(3, 6, 'stone-0').set(9, 6, 'stone-0').set(6, 9, 'stone-0');
+  return p;
+}
+
+/** A right shoulder button with its name (R1, RB, R), or plain on an unknown pad. */
+function shoulder(family: string): Pix {
+  const p = new Pix(13, 13);
+  rrect(p, 1, 3, 11, 7, 2.5, 'ink-2');
+  p.rect(3, 2, 7, 1, 'ink-2');
+  inkEdge(p);
+  const label = family === 'ps' ? 'R1' : family === 'xbox' ? 'RB' : family === 'nintendo' ? 'R' : null;
+  if (label) stampC(p, SYMBOL[label], 6, 6, { '#': 'white' });
+  else p.rect(3, 5, 7, 1, 'stone-0');
+  return p;
+}
+
 export function prompt(family: string, anim: string): Pix {
+  if (anim === 'stick') return stick();
+  if (anim === 'dpad') return dpad();
+  if (anim === 'shoulder') return shoulder(family);
   if (family === 'keys') return key(anim as Pos | 'start');
   if (anim === 'start') return startButton(family);
   const pos = anim as Pos;

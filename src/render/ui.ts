@@ -13,8 +13,15 @@ import { LANGS } from '../app/storage.ts';
 import type { Level } from '../sim/delivery.ts';
 import { TOUCH_KEY } from '../input/input.ts';
 import type { Family } from '../input/profiles.ts';
-import { makeUiTextures, promptKey, type IconName } from './ui-textures.ts';
+import palette from '../../art/palette.json';
+import type { PromptButton, PromptFamily, UiIcon } from '../assets/spec.ts';
 import { addText, CREAM, LINE_H, SIZE, textWidth, wrap } from './ui-text.ts';
+import { panel, pulseFocus, uiFrame, uiImage, uiLoaded, type UiAsset } from './ui-art.ts';
+
+/** The menus' pictograms (ui-icon and ui-icon-big variants, T12). */
+type IconName = UiIcon;
+const WOOD = palette.colors['wood-1'], GREEN = palette.colors['grass-0'];
+const YELLOW = parseInt(palette.colors.yellow.slice(1), 16);
 
 interface Item {
   icon: IconName;
@@ -82,10 +89,18 @@ export class UIScene extends Phaser.Scene {
   private get H() { return this.scale.height; }
   private get calm() { return this.app.settings.reduceMotion; }
 
+  /** The UI art and the font are loaded by the farm scene (src/render/ui-art.ts); this scene starts drawing after. */
+  private ready = false;
+
   create() {
-    makeUiTextures(this);
+    if (uiLoaded(this)) this.setup();
+    else this.scene.get('farm').events.once(Phaser.Scenes.Events.CREATE, () => this.setup());
+  }
+
+  private setup() {
+    this.ready = true;
     this.layer = this.add.container(0, 0);
-    this.mousePause = this.add.image(0, 0, 'ph-ui-pause').setVisible(false);
+    this.mousePause = uiImage(this, 0, 0, 'ui-touch-pause', null, 'up').setVisible(false);
     this.scale.on(Phaser.Scale.Events.RESIZE, () => { this.dirty = true; });
     document.addEventListener('fullscreenchange', () => { this.dirty = true; });
     const canvas = this.game.canvas;
@@ -100,6 +115,7 @@ export class UIScene extends Phaser.Scene {
   // ------------------------------------------------------------------ the frame
 
   update(time: number, delta: number) {
+    if (!this.ready) return;
     const app = this.app;
     this.now = time;
     if (app.screen !== this.lastScreen) this.arrive();
@@ -332,7 +348,7 @@ export class UIScene extends Phaser.Scene {
           { icon: 'language', label: () => this.tr('settings.language'), left: lang(-1), right: lang(1),
             value: () => (s.lang === 'auto' ? `${this.tr('value.auto')} (${this.tr(`value.${app.lang}`)})` : this.tr(`value.${s.lang}`)) },
           { icon: 'music', label: () => this.tr('settings.music'), volume: () => s.music, left: step('music', -1), right: step('music', 1) },
-          { icon: 'sfx', label: () => this.tr('settings.sfx'), volume: () => s.sfx, left: step('sfx', -1), right: step('sfx', 1) },
+          { icon: 'effects', label: () => this.tr('settings.sfx'), volume: () => s.sfx, left: step('sfx', -1), right: step('sfx', 1) },
           { icon: 'voice', label: () => this.tr('settings.voice'), volume: () => s.voice, left: step('voice', -1), right: step('voice', 1) },
           { icon: 'rumble', label: () => this.tr('settings.rumble'), toggle: () => s.rumble, confirm: flip('rumble'), left: flip('rumble'), right: flip('rumble') },
           { icon: 'motion', label: () => this.tr('settings.motion'), toggle: () => s.reduceMotion, confirm: flip('reduceMotion'), left: flip('reduceMotion'), right: flip('reduceMotion') },
@@ -388,14 +404,19 @@ export class UIScene extends Phaser.Scene {
     }
   }
 
-  private img(x: number, y: number, key: string, scale = 1) {
-    const i = this.add.image(Math.round(x), Math.round(y), key).setScale(scale);
+  /** A picture of the UI art centred on its anchor (T12): never scaled (AT-05); big versions are drawn big. */
+  private img(x: number, y: number, id: UiAsset, variant: string | null = null, anim = 'still') {
+    const i = uiImage(this, Math.round(x), Math.round(y), id, variant, anim);
     this.layer.add(i);
     return i;
   }
 
+  private icon(x: number, y: number, name: IconName, big = false) {
+    return this.img(x, y, big ? 'ui-icon-big' : 'ui-icon', name);
+  }
+
   private panel(x: number, y: number, w: number, h: number) {
-    const p = this.add.nineslice(Math.round(x), Math.round(y), 'ph-ui-panel', undefined, w, h, 6, 6, 6, 6).setOrigin(0);
+    const p = panel(this, Math.round(x), Math.round(y), w, h);
     this.layer.add(p);
     return p;
   }
@@ -408,31 +429,31 @@ export class UIScene extends Phaser.Scene {
 
   /** A pulsing yellow frame around the focused thing (still with reduce motion). */
   private focusFrame(x: number, y: number, w: number, h: number) {
-    const f = this.add.nineslice(Math.round(x), Math.round(y), 'ph-ui-focus', undefined, w, h, 6, 6, 6, 6).setOrigin(0);
+    const f = panel(this, Math.round(x), Math.round(y), w, h, 'ui-focus');
     this.layer.add(f);
-    if (!this.calm) this.animated.push((t) => f.setAlpha(0.7 + 0.3 * Math.sin(t / 160)));
+    if (!this.calm) this.animated.push((t) => pulseFocus(f, t));
   }
 
   private backButton() {
     this.panel(4, 4, 22, 22);
-    this.img(15, 15, 'ph-ui-icon-back');
+    this.icon(15, 15, 'back');
     this.hits.push({ x: 0, y: 0, w: 30, h: 30, act: () => this.back() });
   }
 
   /** The title (T15): the farm behind, the logo, and "press any button / touch anywhere" as pictures. */
   private drawTitle() {
     const { W, H } = this;
-    const logo = this.img(W / 2, H * 0.36, 'ph-ui-logo', 2);
+    const logo = this.img(W / 2, H * 0.36, 'logo-big');
     const tablet = this.app.platform.touchControls;
-    const pics = tablet ? ['ph-ui-press-touch'] : ['ph-ui-press-pad', 'ph-ui-press-key'];
+    const pics = tablet ? ['touch'] : ['pad', 'key'];
     const gap = 100;
-    const imgs = pics.map((k, i) => this.img(W / 2 + (i - (pics.length - 1) / 2) * gap, H * 0.74, k, 2));
+    const imgs = pics.map((k, i) => this.img(W / 2 + (i - (pics.length - 1) / 2) * gap, H * 0.74, 'ui-press', k, 'up'));
     if (this.calm) return;
     const y0 = logo.y;
     this.animated.push((t) => {
       logo.setY(Math.round(y0 + Math.sin(t / 500) * 2));
       const down = Math.floor(t / 450) % 2 === 1;
-      imgs.forEach((im, i) => im.setTexture(`${pics[i]}${down ? '-down' : ''}`));
+      imgs.forEach((im, i) => im.setFrame(uiFrame('ui-press', pics[i], down ? 'pressed' : 'up')));
     });
   }
 
@@ -441,13 +462,13 @@ export class UIScene extends Phaser.Scene {
     const { W, H } = this;
     const n = this.items.length, bw = 40, gap = 12;
     const x0 = Math.round(W / 2 - (n * bw + (n - 1) * gap) / 2), y0 = Math.round(H / 2 - bw / 2);
-    this.img(W / 2, y0 - 28, 'ph-ui-act-pause', 2);
+    this.icon(W / 2, y0 - 28, 'pause', true);
     this.items.forEach((it, i) => {
       const x = x0 + i * (bw + gap);
       this.panel(x, y0, bw, bw);
-      this.img(x + bw / 2, y0 + bw / 2, `ph-ui-icon-${it.icon}`, 2);
-      if (it.locked) this.img(x + bw - 4, y0 + 4, 'ph-ui-icon-lock');
-      if (it.badge?.()) this.img(x + 4, y0 + 4, 'ph-ui-icon-star');
+      this.icon(x + bw / 2, y0 + bw / 2, it.icon, true);
+      if (it.locked) this.icon(x + bw - 4, y0 + 4, 'lock');
+      if (it.badge?.()) this.icon(x + 4, y0 + 4, 'star');
       if (i === this.focus) this.focusFrame(x - 3, y0 - 3, bw + 6, bw + 6);
       this.hits.push({ x, y: y0, w: bw, h: bw, focus: i, act: () => this.activate(it) });
     });
@@ -461,21 +482,25 @@ export class UIScene extends Phaser.Scene {
     const { W, H } = this;
     const w = Math.min(W - 40, 280), h = 160, x0 = Math.round(W / 2 - w / 2), y0 = Math.round(H / 2 - h / 2);
     this.panel(x0, y0, w, h);
-    this.img(x0 + 16, y0 + 15, 'ph-ui-icon-lock');
+    this.icon(x0 + 16, y0 + 15, 'lock');
     this.text(x0 + 28, y0 + 9, this.tr('gate.title'), { bold: true, size: SIZE.title });
     const cx = Math.round(W / 2), cy = y0 + 76;
     this.gateSpot = { x: cx, y: cy, r: 20 };
-    this.img(cx, cy, 'ph-ui-gate-spot');
+    this.img(cx, cy, 'ui-gate-spot');
     const tablet = app.platform.touchControls;
     const fam = this.family();
     const pads = [...app.input.controllers.values()].some((c) => c.pad);
     // In the spot: a finger on a tablet; otherwise the controller's ✕ when one is connected, else the space bar.
-    if (tablet) this.img(cx, cy, 'ph-ui-press-touch');
-    else if (pads) this.img(cx, cy, promptKey(fam, 'south'), 2);
-    else this.img(cx, cy, 'ph-ui-press-key', 0.75);
+    if (tablet) this.img(cx, cy, 'ui-press-small', 'touch');
+    else if (pads) this.img(cx, cy, 'ui-prompt-big', fam, 'south');
+    else this.img(cx, cy, 'ui-press-small', 'key');
     // The other ways, small, beside the spot.
-    const others: string[] = tablet ? (pads ? [promptKey(fam, 'south')] : []) : pads ? ['ph-ui-press-key', 'ph-ui-press-touch'] : [promptKey(fam, 'south'), 'ph-ui-press-touch'];
-    others.forEach((k, i) => this.img(cx + 44 + i * 26, cy, k, k === 'ph-ui-press-key' ? 0.5 : k === 'ph-ui-press-touch' ? 0.6 : 1));
+    const others: string[] = tablet ? (pads ? ['prompt'] : []) : pads ? ['key', 'touch'] : ['prompt', 'touch'];
+    others.forEach((k, i) => {
+      const x = cx + 44 + i * 26;
+      if (k === 'prompt') this.img(x, cy, 'ui-prompt', fam, 'south');
+      else this.img(x, cy, 'ui-press-small', k);
+    });
     this.text(W / 2, y0 + h - 34, this.tr(tablet ? 'gate.touch' : 'gate.hold'), { align: 'center', size: SIZE.body });
     const ring = this.add.graphics();
     this.layer.add(ring);
@@ -483,7 +508,7 @@ export class UIScene extends Phaser.Scene {
       ring.clear();
       const p = this.gate.progress;
       if (p <= 0) return;
-      ring.lineStyle(4, 0xffd23a, 1).beginPath().arc(cx, cy, 24, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2, false).strokePath();
+      ring.lineStyle(4, YELLOW, 1).beginPath().arc(cx, cy, 24, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2, false).strokePath();
     });
     this.hits.push({ x: cx - 26, y: cy - 26, w: 52, h: 52, act: () => {} });
   }
@@ -499,8 +524,8 @@ export class UIScene extends Phaser.Scene {
     this.items.forEach((it, i) => {
       const y = y0 + 28 + i * rowH;
       if (i === this.focus) this.focusFrame(x0 + 4, y - 3, w - 8, rowH + 3);
-      this.img(x0 + 16, y + 6, `ph-ui-icon-${it.icon}`);
-      if (it.badge?.()) this.img(x0 + 21, y + 1, 'ph-ui-icon-star', 0.6);
+      this.icon(x0 + 16, y + 6, it.icon);
+      if (it.badge?.()) this.icon(x0 + 9, y, 'star');
       this.text(x0 + 28, y, it.label(), { size: SIZE.label });
       const right = x0 + w - 14;
       let valueLeft = right;
@@ -508,16 +533,16 @@ export class UIScene extends Phaser.Scene {
         const v = Math.round(it.volume() * VOLUME_STEPS);
         valueLeft = right - VOLUME_STEPS * 6 - 16;
         this.text(valueLeft, y - 1, '‹', { size: SIZE.title, bold: true });
-        for (let k = 0; k < VOLUME_STEPS; k++) this.img(valueLeft + 10 + k * 6, y + 6, k < v ? 'ph-ui-pip-on' : 'ph-ui-pip-off');
+        for (let k = 0; k < VOLUME_STEPS; k++) this.img(valueLeft + 10 + k * 6, y + 6, 'ui-pip', k < v ? 'on' : 'off');
         this.text(right, y - 1, '›', { size: SIZE.title, bold: true, align: 'right' });
       } else if (it.toggle) {
         valueLeft = right - 17;
-        this.img(right - 8, y + 6, it.toggle() ? 'ph-ui-switch-on' : 'ph-ui-switch-off');
-        this.text(right - 22, y, this.tr(it.toggle() ? 'value.on' : 'value.off'), { size: SIZE.body, align: 'right', color: '#5c3a1a' });
+        this.img(right - 8, y + 6, 'ui-switch', it.toggle() ? 'on' : 'off');
+        this.text(right - 22, y, this.tr(it.toggle() ? 'value.on' : 'value.off'), { size: SIZE.body, align: 'right', color: WOOD });
       } else if (it.value) {
         const s = it.left ? `‹  ${it.value()}  ›` : it.value();
         valueLeft = right - textWidth(s, SIZE.label);
-        this.text(right, y, s, { size: SIZE.label, align: 'right', color: '#2d6b3b' });
+        this.text(right, y, s, { size: SIZE.label, align: 'right', color: GREEN });
       }
       const split = (valueLeft + right) / 2;
       this.hits.push({ x: x0 + 4, y: y - 2, w: w - 8, h: rowH, focus: i, act: (p) => {
@@ -532,14 +557,14 @@ export class UIScene extends Phaser.Scene {
     const { W, H } = this;
     const w = Math.min(W - 40, 300), h = 120, x0 = Math.round(W / 2 - w / 2), y0 = Math.round(H / 2 - h / 2);
     this.panel(x0, y0, w, h);
-    this.img(x0 + 16, y0 + 16, 'ph-ui-icon-reset');
+    this.icon(x0 + 16, y0 + 16, 'reset');
     wrap(this.tr('reset.question'), w - 48, SIZE.label).forEach((l, i) => this.text(x0 + 28, y0 + 10 + i * 13, l, { size: SIZE.label }));
     this.text(x0 + 28, y0 + 44, this.tr('reset.note'), { size: SIZE.body });
     const bw = Math.round((w - 36) / 2), by = y0 + h - 40;
     this.items.forEach((it, i) => {
       const bx = x0 + 12 + i * (bw + 12);
       this.panel(bx, by, bw, 28);
-      this.img(bx + 14, by + 14, `ph-ui-icon-${it.icon}`);
+      this.icon(bx + 14, by + 14, it.icon);
       this.text(bx + 26, by + 8, it.label(), { size: SIZE.label });
       if (i === this.focus) this.focusFrame(bx - 3, by - 3, bw + 6, 34);
       this.hits.push({ x: bx, y: by, w: bw, h: 28, focus: i, act: () => this.activate(it) });
@@ -547,17 +572,18 @@ export class UIScene extends Phaser.Scene {
   }
 
   /** The controller family for prompts: the one in use, else any connected, else the DualSense's (§5). */
-  private family(): Family {
+  private family(): PromptFamily {
     const inp = this.app.input;
     const c = inp.activeController?.pad ? inp.activeController : [...inp.controllers.values()].find((x) => x.pad);
-    return c && c.family !== 'generic' ? c.family : c ? 'generic' : 'ps';
+    const f: Family = c && c.family !== 'generic' ? c.family : c ? 'generic' : 'ps';
+    return f === 'generic' ? 'neutral' : f;
   }
 
   /** A keycap with its label, centred on (cx, cy); returns its width. */
   private key(cx: number, cy: number, label: string) {
     const w = Math.max(13, textWidth(label, SIZE.small) + 8);
     const x = Math.round(cx - w / 2);
-    this.layer.add(this.add.nineslice(x, Math.round(cy - 7), 'ph-ui-key', undefined, w, 14, 4, 4, 4, 4).setOrigin(0));
+    this.layer.add(this.add.nineslice(x, Math.round(cy - 7), 'ui-key', 0, w, 14, 4, 4, 4, 4).setOrigin(0));
     this.text(cx, cy - 6, label, { size: SIZE.small, align: 'center' });
     return w;
   }
@@ -572,23 +598,23 @@ export class UIScene extends Phaser.Scene {
     this.text(x0 + 12, y0 + 8, this.tr('controls.title'), { bold: true, size: SIZE.title });
     const colPad = x0 + Math.round(w * 0.46), colKeys = x0 + Math.round(w * 0.66), colTouch = x0 + Math.round(w * 0.88);
     for (const [x, k] of [[colPad, 'controls.controller'], [colKeys, 'controls.keyboard'], [colTouch, 'controls.touch']] as const) {
-      this.text(x, y0 + 12, this.tr(k), { size: SIZE.small, align: 'center', color: '#5c3a1a' });
+      this.text(x, y0 + 12, this.tr(k), { size: SIZE.small, align: 'center', color: WOOD });
     }
-    const prompt = (b: Parameters<typeof promptKey>[1]) => promptKey(fam, b);
-    const table: { act: string; label: TextKey; pad: string[]; keys: string[]; touch: string[] }[] = [
-      { act: 'move', label: 'action.move', pad: ['ph-ui-prompt-stick', 'ph-ui-prompt-dpad'], keys: ['W A S D', '← ↑ ↓ →'], touch: ['ph-ui-touch-wheel', 'ph-ui-touch-tap'] },
-      { act: 'pounce', label: 'action.pounce', pad: [prompt('south'), 'ph-ui-prompt-shoulder'], keys: [this.tr('key.space')], touch: ['ph-ui-touch-big'] },
-      { act: 'release', label: 'action.release', pad: [prompt('west')], keys: ['E'], touch: ['ph-ui-touch-release'] },
-      { act: 'sack', label: 'action.sack', pad: [prompt('north')], keys: ['Q'], touch: ['ph-ui-touch-sack'] },
-      { act: 'pause', label: 'action.pause', pad: [prompt('start')], keys: ['Esc'], touch: ['ph-ui-touch-pause'] },
-      { act: 'back', label: 'action.back', pad: [prompt('east')], keys: ['Esc'], touch: ['ph-ui-icon-back'] },
+    // Controller buttons in the family's own shapes or letters; the on-screen controls in small (T12).
+    const table: { act: string; label: TextKey; pad: PromptButton[]; keys: string[]; touch: string[] }[] = [
+      { act: 'move', label: 'action.move', pad: ['stick', 'dpad'], keys: ['W A S D', '← ↑ ↓ →'], touch: ['wheel', 'tap'] },
+      { act: 'pounce', label: 'action.pounce', pad: ['south', 'shoulder'], keys: [this.tr('key.space')], touch: ['big'] },
+      { act: 'release', label: 'action.release', pad: ['west'], keys: ['E'], touch: ['release'] },
+      { act: 'sack', label: 'action.sack', pad: ['north'], keys: ['Q'], touch: ['sack'] },
+      { act: 'pause', label: 'action.pause', pad: ['start'], keys: ['Esc'], touch: ['pause'] },
+      { act: 'back', label: 'action.back', pad: ['east'], keys: ['Esc'], touch: ['back'] },
     ];
     table.forEach((r, i) => {
       const cy = y0 + 40 + i * rowH;
       if (i > 0) this.layer.add(this.add.rectangle(x0 + 10, cy - 12, w - 20, 1, 0xc89a5a, 0.6).setOrigin(0));
-      this.img(x0 + 20, cy, `ph-ui-act-${r.act}`);
+      this.img(x0 + 20, cy, 'ui-act', r.act);
       this.text(x0 + 34, cy - 6, this.tr(r.label), { size: SIZE.label });
-      r.pad.forEach((k, j) => this.img(colPad + (j - (r.pad.length - 1) / 2) * 17, cy, k));
+      r.pad.forEach((b, j) => this.img(colPad + (j - (r.pad.length - 1) / 2) * 17, cy, 'ui-prompt', fam, b));
       if (r.keys.length === 1) this.key(colKeys, cy, r.keys[0]);
       else {
         // Two keycaps side by side, centred on the column together.
@@ -596,7 +622,10 @@ export class UIScene extends Phaser.Scene {
         let x = colKeys - (ws[0] + ws[1] + 4) / 2;
         r.keys.forEach((k, j) => { this.key(x + ws[j] / 2, cy, k); x += ws[j] + 4; });
       }
-      r.touch.forEach((k, j) => this.img(colTouch + (j - (r.touch.length - 1) / 2) * 19, cy, k));
+      r.touch.forEach((k, j) => {
+        const x = colTouch + (j - (r.touch.length - 1) / 2) * 19;
+        if (k === 'back') this.icon(x, cy, 'back'); else this.img(x, cy, 'ui-touch-mini', k);
+      });
     });
   }
 
@@ -607,7 +636,7 @@ export class UIScene extends Phaser.Scene {
     // Clear of the back arrow at the top left.
     const w = Math.min(W - 68, 440), x0 = Math.round(W / 2 - w / 2), y0 = 8, h = H - 16;
     this.panel(x0, y0, w, h);
-    this.img(x0 + 16, y0 + 15, `ph-ui-icon-${PAGE_ICON[this.pageKey]}`);
+    this.icon(x0 + 16, y0 + 15, PAGE_ICON[this.pageKey]);
     this.text(x0 + 28, y0 + 8, this.tr(PAGE_TITLE[this.pageKey]), { bold: true, size: SIZE.title });
     const text = pages(app.lang, app.version, this.voice)[this.pageKey];
     const lines = wrap(text, w - 44, SIZE.body);
@@ -617,11 +646,11 @@ export class UIScene extends Phaser.Scene {
     lines.slice(this.scroll, this.scroll + visible).forEach((l, i) => this.text(x0 + 14, y0 + 28 + i * LINE_H, l, { size: SIZE.body }));
     const ax = x0 + w - 14;
     if (this.scroll > 0) {
-      this.img(ax, y0 + 34, 'ph-ui-icon-up');
+      this.icon(ax, y0 + 34, 'up');
       this.hits.push({ x: ax - 12, y: y0 + 22, w: 24, h: 24, act: () => this.scrollBy(-3) });
     }
     if (this.scroll < this.pageMax) {
-      this.img(ax, y0 + h - 14, 'ph-ui-icon-down');
+      this.icon(ax, y0 + h - 14, 'down');
       this.hits.push({ x: ax - 12, y: y0 + h - 26, w: 24, h: 24, act: () => this.scrollBy(3) });
     }
   }

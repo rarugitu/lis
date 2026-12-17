@@ -47,7 +47,7 @@ for (const m of modules) {
 /** Sprites keep a transparent 1 px border so nothing is clipped; ground tiles fill their diamond (AG-05). */
 function needsBorder(spec: AssetSpec): boolean {
   if (spec.tile || spec.group === 'shadow') return false;
-  if (spec.group === 'ui' && ['ui-panel', 'ui-focus', 'ui-board', 'ui-sack'].includes(spec.id)) return false;
+  if (spec.group === 'ui' && ['ui-panel', 'ui-focus', 'ui-board', 'ui-sack', 'ui-key'].includes(spec.id)) return false;
   return spec.w >= 8 && spec.h >= 8;
 }
 

@@ -19,10 +19,13 @@ export const UI_ASSETS = [
   'ui-star', 'ui-egg', 'ui-egg-big', 'ui-sack', 'ui-cell', 'ui-sack-hen', 'ui-pointer', 'ui-alert', 'ui-gate', 'ui-tap',
   'ui-give', 'ui-prompt', 'ui-next', 'ui-panel', 'ui-focus', 'ui-touch-wheel', 'ui-touch-pounce', 'ui-touch-small',
   'ui-touch-pause', 'ui-icon', 'logo',
+  // The menus (T15): big versions and the menu pieces.
+  'ui-icon-big', 'ui-prompt-big', 'logo-big', 'ui-key', 'ui-pip', 'ui-switch', 'ui-press', 'ui-press-small', 'ui-act',
+  'ui-touch-mini', 'ui-gate-spot',
 ] as const;
 export type UiAsset = (typeof UI_ASSETS)[number];
 
-/** 9-slice corner size of the panels (ui-board, ui-sack, ui-panel, ui-focus). */
+/** 9-slice corner size of the panels (ui-board, ui-sack, ui-panel, ui-focus); the keycap `ui-key` uses 4. */
 export const SLICE = 8;
 
 /** Queue the UI sheets and the font in a scene's loader. Call from preload(). */

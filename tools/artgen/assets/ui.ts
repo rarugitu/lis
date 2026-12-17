@@ -12,6 +12,7 @@ import { touchPause, touchPounce, touchSmall, touchWheel } from './ui-touch.ts';
 import { icon } from './ui-icons.ts';
 import { logo } from './ui-logo.ts';
 import { appIcons } from './ui-appicon.ts';
+import { act, gateSpot, iconBig, keycap, logoBig, pip, press, pressSmall, promptBig, toggleSwitch, touchMini } from './ui-menu.ts';
 
 /** ui-panel: a cream panel in a wooden frame (menus, T15); 9-slice with 8 px corners, edges even along their length. */
 function panel(): Pix {
@@ -66,7 +67,18 @@ export const uiModule: GeneratorModule = {
     'ui-touch-small': (c) => touchSmall(c.variant ?? 'release', c.anim === 'pressed'),
     'ui-touch-pause': (c) => touchPause(c.anim === 'pressed'),
     'ui-icon': (c) => icon(c.variant ?? 'play'),
+    'ui-icon-big': (c) => iconBig(c.variant ?? 'play'),
+    'ui-prompt-big': (c) => promptBig(c.variant ?? 'neutral', c.anim),
     logo,
+    'logo-big': logoBig,
+    'ui-key': keycap,
+    'ui-pip': (c) => pip(c.variant ?? 'on'),
+    'ui-switch': (c) => toggleSwitch(c.variant ?? 'on'),
+    'ui-press': (c) => press(c.variant ?? 'pad', c.anim === 'pressed'),
+    'ui-press-small': (c) => pressSmall(c.variant ?? 'pad'),
+    'ui-act': (c) => act(c.variant ?? 'move'),
+    'ui-touch-mini': (c) => touchMini(c.variant ?? 'wheel'),
+    'ui-gate-spot': gateSpot,
   },
   extras: { font: buildFont, appIcons },
 };
