@@ -2,6 +2,7 @@
 import Phaser from 'phaser';
 import { App } from './app/app.ts';
 import { FarmScene } from './render/farm.ts';
+import { LoadScene } from './render/load.ts';
 import { UIScene } from './render/ui.ts';
 import { T } from './sim/tuning.ts';
 import { registerServiceWorker } from './app/sw.ts';
@@ -41,8 +42,8 @@ const game = new Phaser.Game({
       app.platform.onVisibility = (hidden) => app.setHidden(hidden);
     },
   },
-  // The farm, and above it the title and the menus (task T15).
-  scene: [FarmScene, UIScene],
+  // The art (D75), then the farm, and above it the title and the menus (task T15).
+  scene: [LoadScene, FarmScene, UIScene],
 });
 
 // Test hook for the end-to-end tests (read-only use): /?test
