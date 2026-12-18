@@ -43,7 +43,12 @@ export function createUi(scene: Phaser.Scene): void {
   if (!scene.cache.bitmapFont.exists(FONT_KEY) && scene.cache.json.exists('font.json')) registerFont(scene);
 }
 
-/** Are the UI sheets and the font loaded? */
+/** Are the files of the UI loaded (the font may not be registered yet, see createUi)? */
+export function uiFilesLoaded(scene: Phaser.Scene): boolean {
+  return UI_ASSETS.every((id) => scene.textures.exists(id)) && scene.textures.exists('font') && scene.cache.json.exists('font.json');
+}
+
+/** Are the UI sheets and the font loaded and ready to draw? */
 export function uiLoaded(scene: Phaser.Scene): boolean {
   return UI_ASSETS.every((id) => scene.textures.exists(id)) && scene.cache.bitmapFont.exists(FONT_KEY);
 }

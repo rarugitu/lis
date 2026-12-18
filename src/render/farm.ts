@@ -12,11 +12,10 @@ import type { World } from '../sim/world.ts';
 import { FollowCamera } from './camera.ts';
 import { depthKey, mapBounds, toGround, toScreen, type Bounds, type Point } from './iso.ts';
 import { BOXES, GROUND_COLORS, makePlaceholderTextures } from './placeholders.ts';
-import { createUi, preloadUi } from './ui-art.ts';
+import { createUi } from './ui-art.ts';
 import type { Prompts } from '../input/input.ts';
-import { drawScenery, preloadScenery, sceneryOf } from './scenery.ts';
+import { drawScenery, sceneryLoaded, sceneryOf } from './scenery.ts';
 import { Effects } from './fx.ts';
-import { preloadCharacters } from './sheets.ts';
 import { TouchControls } from './touch.ts';
 import { touchRects } from '../input/touch.ts';
 import { FOX_BODY_LIFT, FoxView, HEN_BODY_LIFT, HenViews } from './actors.ts';
@@ -43,6 +42,8 @@ export class FarmScene extends Phaser.Scene {
   private targetDir: Point = { x: 0, y: 0 };
   private bounds!: Bounds;
   private hover: Phaser.GameObjects.Text | null = null;
+  /** The boxes and plain ground shown while the scenery's art is still loading (D75). */
+  private placeholders: Phaser.GameObjects.Image[] = [];
   /** ?debug: the circle round the fox within which the pounce button grabs a hen (`grabRadius`, D70, D74). */
   grabCircle: Phaser.GameObjects.Graphics | null = null;
   private foxView!: FoxView;
@@ -71,15 +72,13 @@ export class FarmScene extends Phaser.Scene {
     return this.touch && !this.app.input.active ? 'touch' : this.app.input.prompts;
   }
 
-  preload() { preloadScenery(this); preloadCharacters(this); preloadUi(this); }
-
   create() {
     this.cameras.main.setBackgroundColor(GROUND_COLORS.forest[0]);
     makePlaceholderTextures(this);
     createUi(this);
     this.bounds = mapBounds(this.map.cols, this.map.rows);
-    // Generated art (T10, src/render/scenery.ts); the placeholder shapes stay as the fallback without it.
-    if (!drawScenery(this, this.map)) { this.buildGround(); this.buildProps(); }
+    // Generated art (T10, src/render/scenery.ts), loaded by LoadScene; placeholder shapes until all of it is there (D75).
+    if (!drawScenery(this, this.map)) this.placeholders = [...this.buildGround(), ...this.buildProps()];
     this.foxView = new FoxView(this);
     this.henViews = new HenViews(this, this.map);
     this.farmer = new FarmerView(this, this.world);
@@ -98,26 +97,30 @@ export class FarmScene extends Phaser.Scene {
     this.applyCamera();
   }
 
-  private buildGround() {
+  private buildGround(): Phaser.GameObjects.Image[] {
     const { map } = this;
+    const out: Phaser.GameObjects.Image[] = [];
     for (let y = 0; y < map.rows; y++) for (let x = 0; x < map.cols; x++) {
       const t = map.tiles[y][x];
       const kind = t.ch === 'G' ? 'gate' : t.prop === 'flowers' ? 'flowers' : t.ground;
       const p = toScreen(x, y);
-      this.add.image(p.x, p.y, `ground-${kind}-${(x + y) & 1}`).setOrigin(0.5, 0).setDepth(D_GROUND);
+      out.push(this.add.image(p.x, p.y, `ground-${kind}-${(x + y) & 1}`).setOrigin(0.5, 0).setDepth(D_GROUND));
     }
+    return out;
   }
 
   /** One upright box per blocking or cover tile, sorted by the depth key of the tile's centre. */
-  private buildProps() {
+  private buildProps(): Phaser.GameObjects.Image[] {
     const { map } = this;
+    const out: Phaser.GameObjects.Image[] = [];
     for (let y = 0; y < map.rows; y++) for (let x = 0; x < map.cols; x++) {
       const t = map.tiles[y][x];
       const kind = t.prop && t.prop !== 'flowers' ? t.prop : t.ground === 'bush' || t.ground === 'wheat' ? t.ground : null;
       if (!kind || !BOXES[kind]) continue;
       const foot = toScreen(x + 1, y + 1); // the tile's bottom corner
-      this.add.image(foot.x, foot.y, `box-${kind}`).setOrigin(0.5, 1).setDepth(depthKey(x + 0.5, y + 0.5));
+      out.push(this.add.image(foot.x, foot.y, `box-${kind}`).setOrigin(0.5, 1).setDepth(depthKey(x + 0.5, y + 0.5)));
     }
+    return out;
   }
 
   /** ?debug: tile grid and coordinates, collision (red), cover (green), spots, the grab circle, and the tile under the pointer. */
@@ -163,6 +166,11 @@ export class FarmScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
+    if (this.placeholders.length && sceneryLoaded(this)) {
+      drawScenery(this, this.map);
+      for (const p of this.placeholders) p.destroy();
+      this.placeholders = [];
+    }
     this.app.frame(time, delta);
     for (const e of this.app.takeEvents()) this.onEvent(e, time);
     const { fox } = this.world;
