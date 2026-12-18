@@ -30,7 +30,7 @@ describe('catching (§3.2.2, §3.3.4)', () => {
   });
   it('catching removes the hen, fills the sack, fires `catch`, pauses briefly, then gives control back', () => {
     const w = roomWorld();
-    const h = w.addHen(12, 10.5, 'tired');
+    const h = w.addHen(10.5 + T.grabRadius + 0.15, 10.5, 'tired'); // beyond the grab: a leap
     run(w, 1, STICK.downRight);
     run(w, 1, { pounce: true });
     run(w, T.pounceTicks);
@@ -79,7 +79,7 @@ describe('catching (§3.2.2, §3.3.4)', () => {
     expect(w.hen(far.id)).toBeDefined();
     run(w, T.catchTicks);
     w.removeHen(far.id);
-    const ahead = w.addHen(f.x + T.grabRadius + 0.2, f.y, 'tired');
+    const ahead = w.addHen(f.x + T.grabRadius + 0.1, f.y, 'tired');
     faceFox(f, 1, 0);
     run(w, 1, { pounce: true });
     expect(f.state).toBe('pounce');

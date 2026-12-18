@@ -60,8 +60,8 @@ npm run assets                    # draw the art into public/assets/gen/ (the ga
 npm run dev                       # http://localhost:5173
 ```
 
-URL switches: `?test` exposes `window.__lis` for the end-to-end tests, `?debug` shows tiles, collision, cover and
-spots, `?padtest` shows what the browser reports for each controller and what Lis makes of it, `?touch` shows the
+URL switches: `?test` exposes `window.__lis` for the end-to-end tests, `?debug` shows tiles, collision, cover,
+spots and the circle in which the fox grabs a hen, `?padtest` shows what the browser reports for each controller and what Lis makes of it, `?touch` shows the
 iPad controls on any screen, `?seed=N` fixes the random seed, and `?level=1|2|3` sets the counting level (saved).
 
 ## Commands

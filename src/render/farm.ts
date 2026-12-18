@@ -1,11 +1,13 @@
 /**
  * The farm scene (PRD §4): draws the farm map and the characters in 2:1 isometric with placeholder shapes, with a
  * camera that follows the fox. Things are drawn in order of their ground position (depth key, src/render/iso.ts),
- * so the fox passes behind trees and fences. With ?debug it shows tiles, collision, cover and spots.
+ * so the fox passes behind trees and fences. With ?debug it shows tiles, collision, cover, spots and the
+ * fox's grab circle.
  */
 import Phaser from 'phaser';
 import type { App } from '../app/app.ts';
 import type { FarmMap } from '../sim/map.ts';
+import { T } from '../sim/tuning.ts';
 import type { World } from '../sim/world.ts';
 import { FollowCamera } from './camera.ts';
 import { depthKey, mapBounds, toGround, toScreen, type Bounds, type Point } from './iso.ts';
@@ -41,6 +43,8 @@ export class FarmScene extends Phaser.Scene {
   private targetDir: Point = { x: 0, y: 0 };
   private bounds!: Bounds;
   private hover: Phaser.GameObjects.Text | null = null;
+  /** ?debug: the circle round the fox within which the pounce button grabs a hen (`grabRadius`, D70, D74). */
+  grabCircle: Phaser.GameObjects.Graphics | null = null;
   private foxView!: FoxView;
   private henViews!: HenViews;
   /** The screen overlays and the farmer's board (public for the end-to-end tests). */
@@ -116,7 +120,7 @@ export class FarmScene extends Phaser.Scene {
     }
   }
 
-  /** ?debug: tile grid and coordinates, collision (red), cover (green), spots, and the tile under the pointer. */
+  /** ?debug: tile grid and coordinates, collision (red), cover (green), spots, the grab circle, and the tile under the pointer. */
   private buildDebug() {
     const { map } = this;
     const layer = this.add.container(0, 0).setDepth(D_DEBUG);
@@ -146,6 +150,15 @@ export class FarmScene extends Phaser.Scene {
     this.hover = this.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', backgroundColor: '#000000a0' })
       .setScrollFactor(0).setDepth(D_DEBUG + 1).setResolution(1);
     layer.add(this.hover);
+    // A circle on the ground is a 2:1 ellipse on the screen; a hen is grabbed when its feet (its centre) are inside.
+    const edge = Array.from({ length: 48 }, (_, i) => {
+      const a = (i / 48) * Math.PI * 2;
+      const p = toScreen(Math.cos(a) * T.grabRadius, Math.sin(a) * T.grabRadius);
+      return new Phaser.Math.Vector2(p.x, p.y);
+    });
+    this.grabCircle = this.add.graphics();
+    this.grabCircle.fillStyle(0xffe14d, 0.15).fillPoints(edge, true).lineStyle(1, 0xffe14d, 1).strokePoints(edge, true);
+    layer.add(this.grabCircle);
     this.debugLayer = layer;
   }
 
@@ -173,6 +186,7 @@ export class FarmScene extends Phaser.Scene {
     const a = toScreen(0, 0), v = toScreen(fox.vx, fox.vy);
     this.targetDir = { x: v.x - a.x, y: v.y - a.y };
     if (this.debugLayer) {
+      this.grabCircle?.setPosition(Math.round(this.target.x), Math.round(this.target.y));
       const p = this.input.activePointer;
       const gp = toGround(p.worldX, p.worldY);
       this.hover?.setText(`tile ${Math.floor(gp.x)},${Math.floor(gp.y)}  ground ${gp.x.toFixed(2)},${gp.y.toFixed(2)}`).setPosition(2, 2);
