@@ -34,9 +34,9 @@ export function preloadCharacters(scene: Phaser.Scene): void {
   }
 }
 
-/** Are the character sheets loaded? */
+/** Are the character sheets and their attachment points loaded? */
 export function charactersLoaded(scene: Phaser.Scene): boolean {
-  return CHARACTER_ASSETS.every((id) => scene.textures.exists(id));
+  return CHARACTER_ASSETS.every((id) => scene.textures.exists(id)) && WITH_POINTS.every((id) => points.has(id));
 }
 
 const FACING_ANGLE: Record<Facing8, number> = { N: 0, NE: 1, E: 2, SE: 3, S: 4, SW: 5, W: 6, NW: 7 };

@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { App } from './app/app.ts';
 import { FarmScene } from './render/farm.ts';
-import { LoadScene } from './render/load.ts';
+import { ART_LOADED, LoadScene } from './render/load.ts';
 import { UIScene } from './render/ui.ts';
 import { T } from './sim/tuning.ts';
 import { registerServiceWorker } from './app/sw.ts';
@@ -51,4 +51,5 @@ if (params.has('test')) (window as unknown as { __lis: unknown }).__lis = { app,
 
 if (params.has('padtest')) startPadTest(app);
 
-registerServiceWorker();
+// Storing the game for offline play downloads everything again: on a slow connection the art goes first (D75).
+game.events.once(ART_LOADED, registerServiceWorker);

@@ -23,7 +23,7 @@ for (const [name, how] of [
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const tree = await breakFile(page, 'prop-tree.png', how);
-    await boot(page);
+    await boot(page, '?test', { boxes: true });
     expect(await placeholders(page)).toBeGreaterThan(48 * 48);
     await expect.poll(() => tree.requests, { timeout: 20_000 }).toBeGreaterThanOrEqual(3); // it keeps trying
     if (how.status === 503) await page.screenshot({ path: 'test-results/loading-boxes.png' });
@@ -34,6 +34,42 @@ for (const [name, how] of [
     expect(errors).toEqual([]);
   });
 }
+
+test('a fast connection opens the farm in its real art, never the boxes (D75)', async ({ page }) => {
+  // Were there ever boxes? Counted on every frame from the start.
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.__boxes = 0;
+    const look = () => {
+      const s = w.__lis?.game.scene.getScene('farm');
+      if (s?.placeholders?.length) w.__boxes++;
+      requestAnimationFrame(look);
+    };
+    look();
+    // Stop the clock, so a slow test machine counts as fast.
+    performance.now = () => 0;
+  });
+  await page.goto('/?test');
+  await page.waitForFunction(() => { const s = (window as any).__lis?.game.scene; return s?.isActive('farm') && !s.isActive('load'); }, undefined, { timeout: 20_000 });
+  expect(await page.evaluate(() => (window as any).__boxes)).toBe(0);
+  expect(await trees(page)).toBeGreaterThan(0);
+});
+
+test('a slow connection shows the boxes after 2 s, then swaps the art in when it has downloaded (D75)', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  let requests = 0;
+  await page.route('**/assets/gen/prop-tree.png', async (r) => { requests++; await held; await r.continue(); });
+  await boot(page, '?test', { boxes: true });
+  expect(await page.evaluate(() => performance.now())).toBeGreaterThanOrEqual(2000);
+  expect(await placeholders(page)).toBeGreaterThan(48 * 48);
+  const tick = await lis(page, (l) => l.app.tick);
+  await expect.poll(() => lis(page, (l) => l.app.tick)).toBeGreaterThan(tick); // the game is being played
+  release();
+  await expect.poll(() => placeholders(page), { timeout: 20_000 }).toBe(0);
+  expect(await trees(page)).toBeGreaterThan(0);
+  expect(requests).toBe(1); // the download went on; it wasn't started again
+});
 
 test('the farm waits for the characters and the UI, which have no placeholders (D75)', async ({ page }) => {
   const broken = [await breakFile(page, 'fox.png', { status: 503, body: 'busy' }), await breakFile(page, 'fox.json', { status: 503, body: 'busy' }), await breakFile(page, 'font.png', { status: 503, body: 'busy' })];

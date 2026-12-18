@@ -14,9 +14,8 @@ import { depthKey, mapBounds, toGround, toScreen, type Bounds, type Point } from
 import { BOXES, GROUND_COLORS, makePlaceholderTextures } from './placeholders.ts';
 import { createUi } from './ui-art.ts';
 import type { Prompts } from '../input/input.ts';
-import { drawScenery, preloadScenery, sceneryOf } from './scenery.ts';
+import { drawScenery, sceneryLoaded, sceneryOf } from './scenery.ts';
 import { Effects } from './fx.ts';
-import { retryDelay } from './load.ts';
 import { TouchControls } from './touch.ts';
 import { touchRects } from '../input/touch.ts';
 import { FOX_BODY_LIFT, FoxView, HEN_BODY_LIFT, HenViews } from './actors.ts';
@@ -43,6 +42,8 @@ export class FarmScene extends Phaser.Scene {
   private targetDir: Point = { x: 0, y: 0 };
   private bounds!: Bounds;
   private hover: Phaser.GameObjects.Text | null = null;
+  /** The boxes and plain ground shown while the scenery's art is still loading (D75). */
+  private placeholders: Phaser.GameObjects.Image[] = [];
   /** ?debug: the circle round the fox within which the pounce button grabs a hen (`grabRadius`, D70, D74). */
   grabCircle: Phaser.GameObjects.Graphics | null = null;
   private foxView!: FoxView;
@@ -76,8 +77,8 @@ export class FarmScene extends Phaser.Scene {
     makePlaceholderTextures(this);
     createUi(this);
     this.bounds = mapBounds(this.map.cols, this.map.rows);
-    // Generated art (T10, src/render/scenery.ts), loaded by LoadScene; placeholder shapes until all of it is there.
-    if (!drawScenery(this, this.map)) this.retryScenery([...this.buildGround(), ...this.buildProps()]);
+    // Generated art (T10, src/render/scenery.ts), loaded by LoadScene; placeholder shapes until all of it is there (D75).
+    if (!drawScenery(this, this.map)) this.placeholders = [...this.buildGround(), ...this.buildProps()];
     this.foxView = new FoxView(this);
     this.henViews = new HenViews(this, this.map);
     this.farmer = new FarmerView(this, this.world);
@@ -94,18 +95,6 @@ export class FarmScene extends Phaser.Scene {
     this.target = toScreen(fox.x, fox.y);
     this.cam.snap(this.target, this.scale.width, this.scale.height, this.bounds);
     this.applyCamera();
-  }
-
-  /** Keep loading the missing scenery while the game runs on placeholders, then swap the real art in (D75). */
-  private retryScenery(placeholders: Phaser.GameObjects.Image[], tries = 0) {
-    this.time.delayedCall(retryDelay(tries), () => {
-      preloadScenery(this);
-      this.load.once(Phaser.Loader.Events.COMPLETE, () => {
-        if (drawScenery(this, this.map)) for (const p of placeholders) p.destroy();
-        else this.retryScenery(placeholders, tries + 1);
-      });
-      this.load.start();
-    });
   }
 
   private buildGround(): Phaser.GameObjects.Image[] {
@@ -177,6 +166,11 @@ export class FarmScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
+    if (this.placeholders.length && sceneryLoaded(this)) {
+      drawScenery(this, this.map);
+      for (const p of this.placeholders) p.destroy();
+      this.placeholders = [];
+    }
     this.app.frame(time, delta);
     for (const e of this.app.takeEvents()) this.onEvent(e, time);
     const { fox } = this.world;
