@@ -101,10 +101,11 @@ export const T = {
   /** A pounce catches a hen whose centre is this close to where the fox lands ("on or next to", task T06). */
   catchRadius: 0.75,
   /**
-   * The pounce button grabs a hen this close to the fox, in any direction, without a leap (D70): small children press
-   * the button next to a hen instead of aiming. Measured centre to centre, tiles.
+   * The pounce button grabs a hen this close to the fox, in any direction, without a leap (D70, D74): small children
+   * press the button next to a hen instead of aiming. Measured centre to centre, tiles. Keep it below
+   * `pounce_assist.range`, or nothing is left for the leap. Shown as a circle with ?debug.
    */
-  grabRadius: 1.2,
+  grabRadius: 1.8,
   /** The short pause after a catch while the hen goes into the sack. */
   catchTicks: s(0.25),
   /** A released hen appears this far behind the fox, tiles. */

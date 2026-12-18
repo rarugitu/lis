@@ -18,6 +18,11 @@ test('draws the farm; no debug overlay without ?debug (PRD §4)', async ({ page 
 test('?debug shows the overlay', async ({ page }) => {
   await boot(page, '?test&debug');
   expect(await lis(page, (l) => l.game.scene.getScene('farm').debugLayer?.list.length)).toBeGreaterThan(100);
+  // The grab circle (D74) is drawn round the fox.
+  const at = await lis(page, (l) => { const s = l.game.scene.getScene('farm'); return { x: s.grabCircle.x - s.target.x, y: s.grabCircle.y - s.target.y }; });
+  expect(Math.abs(at.x)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(at.y)).toBeLessThanOrEqual(0.5);
+  await page.screenshot({ path: 'test-results/debug-grab-circle.png' });
 });
 
 test('the keyboard runs the fox and the camera follows it (PRD §3.2, §4)', async ({ page }) => {

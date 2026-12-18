@@ -181,7 +181,7 @@ describe('hens on the farm (fuzz)', () => {
     expect(play()).toEqual(play());
   });
   it('the pounce assist aims at real hens', () => {
-    const { w, h } = oneHen(12.0, 10.5, [], 'tired');
+    const { w, h } = oneHen(10.5 + T.grabRadius + 0.15, 10.5, [], 'tired'); // beyond the grab (D74)
     const g = screenToGround(STICK.downRight.mx, STICK.downRight.my); // ground +x
     expect(g.x).toBeCloseTo(1, 9);
     run(w, 1, STICK.downRight);
